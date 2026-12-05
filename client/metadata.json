@@ -1,0 +1,8 @@
+{
+  "name": "AI AgencyOS",
+  "description": "Your AI-powered workspace for smarter marketing operations. Manage agency clients, knowledge bases, AI agents, content generation, workflows, and approvals in one platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
