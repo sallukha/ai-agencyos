@@ -23,3 +23,31 @@ CREATE TABLE IF NOT EXISTS "RefreshSession" (
 
 CREATE INDEX IF NOT EXISTS "RefreshSession_userId_idx" ON "RefreshSession" ("userId");
 CREATE INDEX IF NOT EXISTS "RefreshSession_expiresAt_idx" ON "RefreshSession" ("expiresAt");
+
+-- ===== Step 1: Agencies and members =====
+CREATE TABLE IF NOT EXISTS "Agency" (
+  id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  name VARCHAR(160) NOT NULL,
+  slug VARCHAR(100) UNIQUE,
+  "logoUrl" TEXT,
+  website TEXT,
+  timezone VARCHAR(80) NOT NULL DEFAULT 'UTC',
+  settings JSONB NOT NULL DEFAULT '{}',
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  "archivedAt" TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS "AgencyMember" (
+  id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId" TEXT NOT NULL REFERENCES "Agency" (id),
+  "userId" TEXT NOT NULL REFERENCES "User" (id),
+  role TEXT NOT NULL CHECK (role IN ('OWNER','ADMIN','EDITOR','APPROVER','VIEWER')),
+  status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','INVITED','SUSPENDED','LEFT')),
+  "joinedAt" TIMESTAMPTZ DEFAULT NOW(),
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE ("agencyId", "userId")
+);
+
+CREATE INDEX IF NOT EXISTS "AgencyMember_userId_status_idx" ON "AgencyMember" ("userId", status);

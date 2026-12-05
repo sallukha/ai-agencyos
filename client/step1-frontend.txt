@@ -1,0 +1,10 @@
+
+===== client\src\utils\auth.ts =====
+
+===== client\src\context\AppContext.tsx =====
+
+===== client\src\App.tsx =====
+
+===== client\src\pages\SignupPage.tsx =====
+
+===== client\src\pages\SettingsPage.tsx =====
