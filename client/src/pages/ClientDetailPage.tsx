@@ -105,12 +105,18 @@ export function ClientDetailPage() {
                 aria-label="Update client status"
                 value={client.status}
                 onChange={(e) => {
-                  updateClientStatus(client.id, e.target.value as typeof client.status);
-                  addToast({
-                    title: 'Client status updated',
-                    description: `${client.name} marked as ${e.target.value}.`,
-                    variant: 'info',
-                  });
+                  const status = e.target.value as typeof client.status;
+                  void updateClientStatus(client.id, status)
+                    .then(() => addToast({
+                      title: 'Client status updated',
+                      description: `${client.name} marked as ${status}.`,
+                      variant: 'info',
+                    }))
+                    .catch((error: unknown) => addToast({
+                      title: 'Could not update client status',
+                      description: error instanceof Error ? error.message : 'Please try again.',
+                      variant: 'error',
+                    }));
                 }}
                 className="h-9 px-3 rounded-lg border border-[#E5E7EB] bg-white text-xs font-medium text-[#111827] focus:outline-none focus:border-[#635BFF]"
               >

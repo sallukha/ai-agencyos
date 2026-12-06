@@ -29,7 +29,7 @@ export async function requireMember(req: Request, res: Response, next: NextFunct
     );
     const membership = rows[0];
     if (!membership) {
-      return res.status(403).json({ error: { message: 'You do not have access to this agency.' } });
+      return res.status(404).json({ error: { message: 'Agency not found.' } });
     }
 
     req.agencyId = agencyId;

@@ -51,3 +51,35 @@ CREATE TABLE IF NOT EXISTS "AgencyMember" (
 );
 
 CREATE INDEX IF NOT EXISTS "AgencyMember_userId_status_idx" ON "AgencyMember" ("userId", status);
+
+-- ===== Step 2: Clients =====
+CREATE TABLE IF NOT EXISTS "Client" (
+  id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId" TEXT NOT NULL REFERENCES "Agency" (id),
+  name VARCHAR(180) NOT NULL,
+  industry VARCHAR(120),
+  website TEXT,
+  description TEXT,
+  "brandVoice" TEXT,
+  services JSONB NOT NULL DEFAULT '[]',
+  "targetAudience" TEXT,
+  "brandSettings" JSONB NOT NULL DEFAULT '{}',
+  status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','ARCHIVED')),
+  "createdByUserId" TEXT NOT NULL,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  "archivedAt" TIMESTAMPTZ,
+  UNIQUE (id, "agencyId"),
+  FOREIGN KEY ("agencyId", "createdByUserId") REFERENCES "AgencyMember" ("agencyId", "userId")
+);
+
+CREATE INDEX IF NOT EXISTS "Client_agencyId_status_idx" ON "Client" ("agencyId", status);
+CREATE INDEX IF NOT EXISTS "Client_agencyId_createdAt_idx" ON "Client" ("agencyId", "createdAt");  
+
+
+
+-- ===== Step 2b: Client location and statuses =====
+ALTER TABLE "Client" ADD COLUMN IF NOT EXISTS location VARCHAR(120);
+ALTER TABLE "Client" DROP CONSTRAINT IF EXISTS "Client_status_check";
+ALTER TABLE "Client" ADD CONSTRAINT "Client_status_check"
+  CHECK (status IN ('ACTIVE','ONBOARDING','PAUSED','ARCHIVED'));

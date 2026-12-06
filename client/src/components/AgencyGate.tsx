@@ -10,20 +10,21 @@ export function AgencyGate({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<'loading' | 'login' | 'create' | 'ready' | 'error'>('loading');
   const [name, setName] = useState('');
   const [message, setMessage] = useState('');
-  const { updateSettings } = useApp();
+  const { loadClients, updateSettings } = useApp();
 
   useEffect(() => {
     apiRequest<Me>('/me')
-      .then((me) => {
+      .then(async (me) => {
         if (!me.agencies.length) return setStatus('create');
         updateSettings({ workspaceName: me.agencies[0].name });
+        await loadClients();
         setStatus('ready');
       })
       .catch((error: Error) => {
         setMessage(error.message);
         setStatus(getAccessToken() ? 'error' : 'login');
       });
-  }, []);
+  }, [loadClients, updateSettings]);
 
   async function createAgency(event: FormEvent) {
     event.preventDefault();
@@ -31,6 +32,7 @@ export function AgencyGate({ children }: { children: ReactNode }) {
     try {
       await apiRequest('/agencies', 'POST', { name });
       updateSettings({ workspaceName: name.trim() });
+      await loadClients();
       setStatus('ready');
     } catch (error) {
       setMessage((error as Error).message);

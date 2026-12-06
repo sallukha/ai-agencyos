@@ -30,46 +30,47 @@ export function AddClientModal({ open, onClose }: AddClientModalProps) {
   const [description, setDescription] = useState('');
   const [brandVoice, setBrandVoice] = useState('');
   const [targetAudience, setTargetAudience] = useState('');
-  const [location, setLocation] = useState('Bengaluru, KA');
+  const [location, setLocation] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || saving) return;
 
-    const normalizedUrl = website.trim()
-      ? website.trim().startsWith('http')
-        ? website.trim()
-        : `https://${website.trim()}`
-      : `https://${name.toLowerCase().replace(/\s+/g, '')}.in`;
+    const site = website.trim();
+    setSaving(true);
+    setError('');
+    try {
+      await addClient({
+        name: name.trim(),
+        website: site ? (site.startsWith('http') ? site : `https://${site}`) : undefined,
+        industry,
+        description: description.trim() || undefined,
+        brandVoice: brandVoice.trim() || undefined,
+        targetAudience: targetAudience.trim() || undefined,
+        location: location.trim() || undefined,
+      });
 
-    addClient({
-      name: name.trim(),
-      website: normalizedUrl,
-      industry,
-      description:
-        description.trim() ||
-        `Growing ${industry.toLowerCase()} brand partnering with our agency for SEO and content growth.`,
-      brandVoice: brandVoice.trim() || 'Clear, trustworthy, modern, and outcome-focused',
-      targetAudience: targetAudience.trim() || 'Urban Indian decision-makers and consumers',
-      status: 'active',
-      location: location.trim() || 'Mumbai, MH',
-      monthlyRetainer: '₹1,10,000',
-      accountLead: 'Haris Shaikh',
-    });
+      addToast({
+        title: 'Client workspace created',
+        description: `${name.trim()} is now live in your Clients directory.`,
+        variant: 'success',
+      });
 
-    addToast({
-      title: 'Client workspace created',
-      description: `${name.trim()} is now live in your Clients directory.`,
-      variant: 'success',
-    });
-
-    setName('');
-    setWebsite('');
-    setIndustry('Healthcare');
-    setDescription('');
-    setBrandVoice('');
-    setTargetAudience('');
-    onClose();
+      setName('');
+      setWebsite('');
+      setIndustry('Healthcare');
+      setDescription('');
+      setBrandVoice('');
+      setTargetAudience('');
+      setLocation('');
+      onClose();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -91,9 +92,10 @@ export function AddClientModal({ open, onClose }: AddClientModalProps) {
           <button
             type="submit"
             form="add-client-form"
+            disabled={saving}
             className="h-10 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-sm font-medium"
           >
-            Save Client
+            {saving ? 'Saving...' : 'Save Client'}
           </button>
         </>
       }
@@ -207,6 +209,7 @@ export function AddClientModal({ open, onClose }: AddClientModalProps) {
             />
           </div>
         </div>
+        {error && <p className="text-sm text-red-600">{error}</p>}
       </form>
     </Modal>
   );

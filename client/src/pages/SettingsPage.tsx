@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
+import { TeamMembers } from '../components/TeamMembers';
 import { AVATARS } from '../data/mockData';
 import { TeamMember } from '../types';
 import { Avatar } from '../components/ui/Avatar';
@@ -283,92 +284,12 @@ export function SettingsPage() {
           {activeSection === 'team' && (
             <div className="space-y-6">
               <div className="pb-4 border-b border-[#E5E7EB]">
-                <h2 className="text-base font-semibold text-[#111827]">
-                  Team Members ({teamMembers.length})
-                </h2>
+                <h2 className="text-base font-semibold text-[#111827]">Team Members</h2>
                 <p className="text-xs text-[#64748B] mt-0.5">
-                  Invite SEO specialists, content writers, and account leads into {settings.workspaceName}.
+                  Apni agency ki team yahan manage karo.
                 </p>
               </div>
-
-              <form onSubmit={handleInvite} className="grid grid-cols-1 sm:grid-cols-12 gap-3 p-4 rounded-xl bg-[#F8FAFC] border border-[#E5E7EB]">
-                <input
-                  type="text"
-                  required
-                  placeholder="Full name"
-                  value={inviteName}
-                  onChange={(e) => setInviteName(e.target.value)}
-                  className="sm:col-span-3 h-9 px-3 rounded-lg border border-[#E5E7EB] bg-white text-xs text-[#111827]"
-                />
-                <input
-                  type="email"
-                  required
-                  placeholder="colleague@agency.in"
-                  value={inviteEmail}
-                  onChange={(e) => setInviteEmail(e.target.value)}
-                  className="sm:col-span-4 h-9 px-3 rounded-lg border border-[#E5E7EB] bg-white text-xs text-[#111827]"
-                />
-                <select
-                  aria-label="Member role"
-                  value={inviteRole}
-                  onChange={(e) => setInviteRole(e.target.value as TeamMember['role'])}
-                  className="sm:col-span-3 h-9 px-2.5 rounded-lg border border-[#E5E7EB] bg-white text-xs text-[#111827]"
-                >
-                  <option value="SEO Lead">SEO Lead</option>
-                  <option value="Content Strategist">Content Strategist</option>
-                  <option value="Account Manager">Account Manager</option>
-                  <option value="Analyst">Analyst</option>
-                </select>
-                <button
-                  type="submit"
-                  className="sm:col-span-2 h-9 px-3 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-xs font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Invite</span>
-                </button>
-              </form>
-
-              <div className="divide-y divide-[#F1F5F9]">
-                {teamMembers.map((member) => (
-                  <div
-                    key={member.id}
-                    className="py-3.5 flex items-center justify-between gap-3"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <Avatar src={member.avatar} name={member.name} size="sm" />
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[#111827] truncate">
-                          {member.name}
-                        </p>
-                        <p className="text-xs text-[#64748B] truncate">
-                          {member.email} · {member.role}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3 shrink-0">
-                      <span className="text-xs text-[#64748B] hidden sm:inline">
-                        {member.lastActive}
-                      </span>
-                      {member.role !== 'Agency Owner' && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            removeTeamMember(member.id);
-                            addToast({
-                              title: `Removed ${member.name}`,
-                              variant: 'info',
-                            });
-                          }}
-                          aria-label={`Remove ${member.name}`}
-                          className="h-8 w-8 rounded-lg text-[#94A3B8] hover:text-[#DC2626] hover:bg-red-50 flex items-center justify-center"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <TeamMembers />
             </div>
           )}
 

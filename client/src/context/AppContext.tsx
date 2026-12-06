@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useMemo, useCallback } from 'react';
+import React, { createContext, useContext, useMemo, useCallback, useState } from 'react';
 import {
   Client,
   AIAgent,
@@ -14,7 +14,6 @@ import {
   ApprovalStatus,
 } from '../types';
 import {
-  INITIAL_CLIENTS,
   INITIAL_AGENTS,
   INITIAL_DOCUMENTS,
   INITIAL_WORKFLOWS,
@@ -26,7 +25,8 @@ import {
   INITIAL_SETTINGS,
 } from '../data/mockData';
 import { useLocalStorage } from '../hooks/useLocalStorage';
-import { generateId, getInitials } from '../utils/helpers';
+import { generateId } from '../utils/helpers';
+import { archiveClientApi, createClientApi, fetchClients, updateClientStatusApi } from '../utils/clientsApi';
 
 interface AppContextValue {
   clients: Client[];
@@ -44,9 +44,10 @@ interface AppContextValue {
   timeSavedHours: number;
 
   getClientById: (id: string) => Client | undefined;
-  addClient: (payload: Omit<Client, 'id' | 'initials' | 'accentColor' | 'activeProjects' | 'lastActivity'>) => Client;
-  updateClientStatus: (id: string, status: Client['status']) => void;
-  deleteClient: (id: string) => void;
+  loadClients: () => Promise<void>;
+  addClient: (payload: Parameters<typeof createClientApi>[0]) => Promise<Client>;
+  updateClientStatus: (id: string, status: Client['status']) => Promise<void>;
+  deleteClient: (id: string) => Promise<void>;
 
   addAgent: (payload: Omit<AIAgent, 'id' | 'executions' | 'lastExecuted' | 'avgDuration' | 'successRate'>) => AIAgent;
   toggleAgentStatus: (id: string) => void;
@@ -82,12 +83,10 @@ interface AppContextValue {
   resetDemoData: () => void;
 }
 
-const ACCENT_PALETTE = ['#635BFF', '#0D9488', '#2563EB', '#EA580C', '#DB2777', '#16A34A', '#7C3AED'];
-
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [clients, setClients] = useLocalStorage<Client[]>('agencyos_clients_v1', INITIAL_CLIENTS);
+  const [clients, setClients] = useState<Client[]>([]);
   const [agents, setAgents] = useLocalStorage<AIAgent[]>('agencyos_agents_v1', INITIAL_AGENTS);
   const [documents, setDocuments] = useLocalStorage<KnowledgeDocument[]>('agencyos_docs_v1', INITIAL_DOCUMENTS);
   const [workflows, setWorkflows] = useLocalStorage<Workflow[]>('agencyos_workflows_v1', INITIAL_WORKFLOWS);
@@ -116,42 +115,41 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [clients]
   );
 
+  const loadClients = useCallback(async () => {
+    setClients(await fetchClients());
+  }, []);
+
   const addClient: AppContextValue['addClient'] = useCallback(
-    (payload) => {
-      const newClient: Client = {
-        ...payload,
-        id: generateId('cli'),
-        initials: getInitials(payload.name) || 'CL',
-        accentColor: ACCENT_PALETTE[clients.length % ACCENT_PALETTE.length],
-        activeProjects: 1,
-        lastActivity: 'Just now',
-      };
-      setClients((prev) => [newClient, ...prev]);
+    async (payload) => {
+      const created = await createClientApi(payload);
+      setClients((prev) => [created, ...prev]);
       pushActivity({
-        title: `New client onboarded: ${newClient.name}`,
-        description: `Workspace created under ${newClient.industry} with brand voice profile configured.`,
-        clientId: newClient.id,
+        title: `New client onboarded: ${created.name}`,
+        description: `Workspace created under ${created.industry} with brand voice profile configured.`,
+        clientId: created.id,
         category: 'agent',
       });
-      return newClient;
+      return created;
     },
-    [clients.length, pushActivity, setClients]
+    [pushActivity]
   );
 
   const updateClientStatus = useCallback(
-    (id: string, status: Client['status']) => {
+    async (id: string, status: Client['status']) => {
+      await updateClientStatusApi(id, status);
       setClients((prev) =>
-        prev.map((c) => (c.id === id ? { ...c, status, lastActivity: 'Just now' } : c))
+        prev.map((c) => (c.id === id ? { ...c, status } : c))
       );
     },
-    [setClients]
+    []
   );
 
   const deleteClient = useCallback(
-    (id: string) => {
+    async (id: string) => {
+      await archiveClientApi(id);
       setClients((prev) => prev.filter((c) => c.id !== id));
     },
-    [setClients]
+    []
   );
 
   const addAgent: AppContextValue['addAgent'] = useCallback(
@@ -504,7 +502,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const resetDemoData = useCallback(() => {
-    setClients(INITIAL_CLIENTS);
     setAgents(INITIAL_AGENTS);
     setDocuments(INITIAL_DOCUMENTS);
     setWorkflows(INITIAL_WORKFLOWS);
@@ -521,7 +518,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setActivities,
     setAgents,
     setApprovals,
-    setClients,
     setDocuments,
     setDrafts,
     setIntegrations,
@@ -549,6 +545,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       tasksCompleted,
       timeSavedHours,
       getClientById,
+      loadClients,
       addClient,
       updateClientStatus,
       deleteClient,
@@ -589,6 +586,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       tasksCompleted,
       timeSavedHours,
       getClientById,
+      loadClients,
       addClient,
       updateClientStatus,
       deleteClient,
