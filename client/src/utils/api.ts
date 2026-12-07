@@ -26,3 +26,20 @@ export async function apiRequest<T>(path: string, method = 'GET', body?: unknown
   if (!response.ok) throw new Error(payload.error?.message ?? 'Something went wrong. Please try again.');
   return payload.data as T;
 }
+
+// File upload aur download ke liye (JSON nahi). Token aur refresh wahi purane tareeke se.
+export async function apiFetchRaw(path: string, init: RequestInit = {}): Promise<Response> {
+  const send = () => fetch(`${API}/api/v1${path}`, {
+    ...init,
+    credentials: 'include',
+    headers: { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${getAccessToken()}` },
+  });
+
+  if (!getAccessToken()) await refreshOnce();
+  let response = await send();
+  if (response.status === 401) {
+    await refreshOnce();
+    response = await send();
+  }
+  return response;
+}

@@ -5,6 +5,7 @@ export type StatusVariant =
   | 'active'
   | 'paused'
   | 'onboarding'
+  | 'uploaded'
   | 'indexed'
   | 'processing'
   | 'failed'
@@ -24,6 +25,7 @@ const STATUS_MAP: Record<
   { label: string; textClass: string; icon: React.ComponentType<{ className?: string }> }
 > = {
   active: { label: 'Active', textClass: 'text-[#15803D]', icon: CheckCircle2 },
+  uploaded: { label: 'Uploaded', textClass: 'text-[#64748B]', icon: Clock },
   indexed: { label: 'Indexed', textClass: 'text-[#15803D]', icon: CheckCircle2 },
   approved: { label: 'Approved', textClass: 'text-[#15803D]', icon: CheckCircle2 },
   connected: { label: 'Connected', textClass: 'text-[#15803D]', icon: CheckCircle2 },

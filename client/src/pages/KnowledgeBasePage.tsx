@@ -7,6 +7,7 @@ import {
   MoreHorizontal,
   Eye,
   Trash2,
+  Download,
   BookOpen,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -18,10 +19,11 @@ import { Dropdown } from '../components/ui/Dropdown';
 import { EmptyState } from '../components/ui/EmptyState';
 import { UploadDocumentModal } from '../components/knowledge-base/UploadDocumentModal';
 import { DocumentDetailDrawer } from '../components/knowledge-base/DocumentDetailDrawer';
+import { downloadDocumentApi } from '../utils/documentsApi';
 
 export function KnowledgeBasePage() {
   const navigate = useNavigate();
-  const { documents, clients, getClientById, addDocument, deleteDocument } = useApp();
+  const { documents, clients, getClientById, deleteDocument } = useApp();
   const { addToast } = useToast();
 
   const [search, setSearch] = useState('');
@@ -31,6 +33,7 @@ export function KnowledgeBasePage() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [selectedDocId, setSelectedDocId] = useState<string | null>(documents[0]?.id ?? null);
   const [dragActive, setDragActive] = useState(false);
+  const [droppedFile, setDroppedFile] = useState<File | null>(null);
 
   const filteredDocs = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -53,30 +56,26 @@ export function KnowledgeBasePage() {
     setDragActive(false);
     const file = e.dataTransfer.files?.[0];
     if (!file) return;
-    const extRaw = file.name.split('.').pop()?.toUpperCase();
-    const docType: DocumentType =
-      extRaw === 'PDF' || extRaw === 'DOCX' || extRaw === 'CSV' || extRaw === 'TXT'
-        ? extRaw
-        : 'PDF';
-    const kb = Math.max(140, Math.round(file.size / 1024));
-    const size = kb > 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`;
-    const targetClientId = clientFilter !== 'all' ? clientFilter : clients[0]?.id || '';
-    const clientName = getClientById(targetClientId)?.name || 'Client';
+    if (clients.length === 0) {
+      addToast({
+        title: 'Create a client first',
+        description: 'A document must belong to a client workspace.',
+        variant: 'error',
+      });
+      return;
+    }
+    setDroppedFile(file);
+    setUploadOpen(true);
+  };
 
-    const created = addDocument({
-      name: file.name,
-      clientId: targetClientId,
-      type: docType,
-      size,
-      category: 'Uploaded Asset',
-      extractedPreview: `Extracted structured passages from ${file.name} for ${clientName}. Verified brand phrasing, pricing ranges, and customer FAQs are now searchable by AI agents.`,
-    });
-    setSelectedDocId(created.id);
-    addToast({
-      title: 'File uploaded & indexed',
-      description: `${file.name} added to ${clientName}'s Knowledge Base.`,
-      variant: 'success',
-    });
+  const handleDownload = (doc: KnowledgeDocument) => {
+    downloadDocumentApi(doc.id, doc.name).catch((error: unknown) =>
+      addToast({
+        title: 'Could not download file',
+        description: error instanceof Error ? error.message : 'Please try again.',
+        variant: 'error',
+      })
+    );
   };
 
   const fileIcon = (type: DocumentType) => {
@@ -128,7 +127,7 @@ export function KnowledgeBasePage() {
               Drag &amp; drop brand guidelines, service PDFs, or SEO briefs here
             </p>
             <p className="text-xs text-[#64748B] mt-0.5">
-              PDF, DOCX, CSV, or TXT · Automatically parsed into semantic chunks for client AI agents
+              PDF, DOCX, CSV, or TXT · up to 10 MB
             </p>
           </div>
         </div>
@@ -176,7 +175,7 @@ export function KnowledgeBasePage() {
         </div>
 
         <div className="flex items-center gap-1 p-1 bg-[#F8FAFC] border border-[#E5E7EB] rounded-lg self-start lg:self-auto">
-          {(['all', 'indexed', 'processing'] as const).map((status) => (
+          {(['all', 'uploaded', 'indexed', 'processing', 'failed'] as const).map((status) => (
             <button
               key={status}
               type="button"
@@ -278,18 +277,30 @@ export function KnowledgeBasePage() {
                                   onClick: () => setSelectedDocId(doc.id),
                                 },
                                 {
+                                  label: 'Download',
+                                  icon: <Download className="h-4 w-4" />,
+                                  onClick: () => handleDownload(doc),
+                                },
+                                {
                                   label: 'Delete Document',
                                   icon: <Trash2 className="h-4 w-4" />,
                                   danger: true,
                                   dividerBefore: true,
                                   onClick: () => {
-                                    deleteDocument(doc.id);
-                                    if (selectedDocId === doc.id) setSelectedDocId(null);
-                                    addToast({
-                                      title: 'Document deleted',
-                                      description: `${doc.name} removed from Knowledge Base.`,
-                                      variant: 'warning',
-                                    });
+                                    void deleteDocument(doc.id)
+                                      .then(() => {
+                                        if (selectedDocId === doc.id) setSelectedDocId(null);
+                                        addToast({
+                                          title: 'Document deleted',
+                                          description: `${doc.name} removed from Knowledge Base.`,
+                                          variant: 'warning',
+                                        });
+                                      })
+                                      .catch((error: unknown) => addToast({
+                                        title: 'Could not delete document',
+                                        description: error instanceof Error ? error.message : 'Please try again.',
+                                        variant: 'error',
+                                      }));
                                   },
                                 },
                               ]}
@@ -312,15 +323,23 @@ export function KnowledgeBasePage() {
               clientName={getClientById(selectedDoc.clientId)?.name ?? 'General'}
               onClose={() => setSelectedDocId(null)}
               onUseInStudio={() => navigate('/content-studio')}
+              onDownload={handleDownload}
               onDelete={(id) => {
                 const name = selectedDoc.name;
-                deleteDocument(id);
-                setSelectedDocId(null);
-                addToast({
-                  title: 'Document deleted',
-                  description: `${name} removed from Knowledge Base.`,
-                  variant: 'warning',
-                });
+                void deleteDocument(id)
+                  .then(() => {
+                    setSelectedDocId(null);
+                    addToast({
+                      title: 'Document deleted',
+                      description: `${name} removed from Knowledge Base.`,
+                      variant: 'warning',
+                    });
+                  })
+                  .catch((error: unknown) => addToast({
+                    title: 'Could not delete document',
+                    description: error instanceof Error ? error.message : 'Please try again.',
+                    variant: 'error',
+                  }));
               }}
             />
           </div>
@@ -329,8 +348,12 @@ export function KnowledgeBasePage() {
 
       <UploadDocumentModal
         open={uploadOpen}
-        onClose={() => setUploadOpen(false)}
+        onClose={() => {
+          setUploadOpen(false);
+          setDroppedFile(null);
+        }}
         defaultClientId={clientFilter !== 'all' ? clientFilter : undefined}
+        initialFile={droppedFile}
       />
     </div>
   );

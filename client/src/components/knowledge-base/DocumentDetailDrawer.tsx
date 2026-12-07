@@ -1,4 +1,4 @@
-import { X, FileText, Trash2, FilePenLine, Layers } from 'lucide-react';
+import { X, FileText, Trash2, FilePenLine, Layers, Download } from 'lucide-react';
 import { KnowledgeDocument } from '../../types';
 import { StatusBadge } from '../ui/StatusBadge';
 
@@ -7,6 +7,7 @@ interface DocumentDetailDrawerProps {
   clientName: string;
   onClose: () => void;
   onDelete: (id: string) => void;
+  onDownload: (doc: KnowledgeDocument) => void;
   onUseInStudio: () => void;
 }
 
@@ -15,6 +16,7 @@ export function DocumentDetailDrawer({
   clientName,
   onClose,
   onDelete,
+  onDownload,
   onUseInStudio,
 }: DocumentDetailDrawerProps) {
   if (!doc) return null;
@@ -47,7 +49,6 @@ export function DocumentDetailDrawer({
           </button>
         </div>
 
-        {/* Metadata Grid */}
         <dl className="divide-y divide-[#F1F5F9] text-xs mt-2">
           <div className="py-2.5 flex items-center justify-between gap-2">
             <dt className="text-[#64748B]">Processing Status</dt>
@@ -63,7 +64,7 @@ export function DocumentDetailDrawer({
             <dt className="text-[#64748B]">Indexed Chunks</dt>
             <dd className="font-mono font-semibold text-[#111827] inline-flex items-center gap-1 tabular-nums">
               <Layers className="h-3.5 w-3.5 text-[#14B8A6]" />
-              {doc.chunks} chunks
+              {doc.chunks > 0 ? `${doc.chunks} chunks` : 'Not indexed yet'}
             </dd>
           </div>
           <div className="py-2.5 flex items-center justify-between gap-2">
@@ -72,11 +73,11 @@ export function DocumentDetailDrawer({
           </div>
         </dl>
 
-        {/* Extracted Text Preview */}
         <div className="mt-4 pt-4 border-t border-[#E5E7EB]">
           <h4 className="text-xs font-semibold text-[#111827] mb-2">Extracted Text Preview</h4>
           <div className="p-3.5 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] text-xs text-[#334155] leading-relaxed max-h-60 overflow-y-auto">
-            {doc.extractedPreview}
+            {doc.extractedPreview ||
+              'Text preview is not available yet. It will appear once document processing is enabled.'}
           </div>
         </div>
       </div>
@@ -89,6 +90,14 @@ export function DocumentDetailDrawer({
         >
           <FilePenLine className="h-3.5 w-3.5" />
           <span>Use in Content Studio</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onDownload(doc)}
+          aria-label="Download document"
+          className="h-9 w-9 rounded-lg border border-[#E5E7EB] hover:bg-[#F8FAFC] text-[#64748B] hover:text-[#111827] flex items-center justify-center transition-colors shrink-0"
+        >
+          <Download className="h-4 w-4" />
         </button>
         <button
           type="button"

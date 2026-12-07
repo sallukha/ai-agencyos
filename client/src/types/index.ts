@@ -54,7 +54,7 @@ export interface AIAgent {
   iconKey: 'search' | 'pen' | 'radar' | 'share' | 'chart' | 'users' | 'megaphone' | 'map';
 }
 
-export type DocumentStatus = 'indexed' | 'processing' | 'failed';
+export type DocumentStatus = 'uploaded' | 'indexed' | 'processing' | 'failed';
 export type DocumentType = 'PDF' | 'DOCX' | 'TXT' | 'CSV';
 
 export interface KnowledgeDocument {

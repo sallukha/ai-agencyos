@@ -15,7 +15,6 @@ import {
 } from '../types';
 import {
   INITIAL_AGENTS,
-  INITIAL_DOCUMENTS,
   INITIAL_WORKFLOWS,
   INITIAL_APPROVALS,
   INITIAL_ACTIVITIES,
@@ -27,6 +26,7 @@ import {
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { generateId } from '../utils/helpers';
 import { archiveClientApi, createClientApi, fetchClients, updateClientStatusApi } from '../utils/clientsApi';
+import { deleteDocumentApi, fetchDocuments, uploadDocumentApi } from '../utils/documentsApi';
 
 interface AppContextValue {
   clients: Client[];
@@ -54,8 +54,9 @@ interface AppContextValue {
   runAgent: (id: string, targetClientId?: string) => void;
   deleteAgent: (id: string) => void;
 
-  addDocument: (payload: Omit<KnowledgeDocument, 'id' | 'uploadDate' | 'lastUpdated' | 'chunks' | 'status'>) => KnowledgeDocument;
-  deleteDocument: (id: string) => void;
+  loadDocuments: () => Promise<void>;
+  addDocument: (payload: { file: File; clientId: string; category?: string }) => Promise<KnowledgeDocument>;
+  deleteDocument: (id: string) => Promise<void>;
 
   saveDraft: (draft: Omit<GeneratedContentItem, 'id' | 'updatedAt'> & { id?: string }) => GeneratedContentItem;
   submitContentForApproval: (payload: {
@@ -88,7 +89,7 @@ const AppContext = createContext<AppContextValue | undefined>(undefined);
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [clients, setClients] = useState<Client[]>([]);
   const [agents, setAgents] = useLocalStorage<AIAgent[]>('agencyos_agents_v1', INITIAL_AGENTS);
-  const [documents, setDocuments] = useLocalStorage<KnowledgeDocument[]>('agencyos_docs_v1', INITIAL_DOCUMENTS);
+  const [documents, setDocuments] = useState<KnowledgeDocument[]>([]);
   const [workflows, setWorkflows] = useLocalStorage<Workflow[]>('agencyos_workflows_v1', INITIAL_WORKFLOWS);
   const [approvals, setApprovals] = useLocalStorage<ApprovalItem[]>('agencyos_approvals_v1', INITIAL_APPROVALS);
   const [activities, setActivities] = useLocalStorage<ActivityItem[]>('agencyos_activities_v1', INITIAL_ACTIVITIES);
@@ -218,36 +219,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [setAgents]
   );
 
+  const loadDocuments = useCallback(async () => {
+    setDocuments(await fetchDocuments());
+  }, []);
+
   const addDocument: AppContextValue['addDocument'] = useCallback(
-    (payload) => {
-      const today = 'Dec 02, 2026';
-      const newDoc: KnowledgeDocument = {
-        ...payload,
-        id: generateId('doc'),
-        uploadDate: today,
-        lastUpdated: `${today} · Just now`,
-        chunks: Math.max(12, Math.floor(payload.extractedPreview.length / 18)),
-        status: 'indexed',
-      };
-      setDocuments((prev) => [newDoc, ...prev]);
-      const client = clients.find((c) => c.id === payload.clientId);
+    async ({ file, clientId, category }) => {
+      const created = await uploadDocumentApi(file, clientId, category);
+      setDocuments((prev) => [created, ...prev]);
+      const client = clients.find((c) => c.id === clientId);
       pushActivity({
-        title: 'New document added to knowledge base',
-        description: `${newDoc.name} indexed (${newDoc.chunks} chunks)${client ? ` for ${client.name}` : ''}.`,
-        clientId: payload.clientId,
+        title: 'New document uploaded to knowledge base',
+        description: `${created.name} uploaded${client ? ` for ${client.name}` : ''}.`,
+        clientId,
         category: 'knowledge',
       });
-      return newDoc;
+      return created;
     },
-    [clients, pushActivity, setDocuments]
+    [clients, pushActivity]
   );
 
-  const deleteDocument = useCallback(
-    (id: string) => {
-      setDocuments((prev) => prev.filter((d) => d.id !== id));
-    },
-    [setDocuments]
-  );
+  const deleteDocument = useCallback(async (id: string) => {
+    await deleteDocumentApi(id);
+    setDocuments((prev) => prev.filter((d) => d.id !== id));
+  }, []);
 
   const saveDraft: AppContextValue['saveDraft'] = useCallback(
     (draft) => {
@@ -503,7 +498,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const resetDemoData = useCallback(() => {
     setAgents(INITIAL_AGENTS);
-    setDocuments(INITIAL_DOCUMENTS);
     setWorkflows(INITIAL_WORKFLOWS);
     setApprovals(INITIAL_APPROVALS);
     setActivities(INITIAL_ACTIVITIES);
@@ -546,6 +540,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       timeSavedHours,
       getClientById,
       loadClients,
+      loadDocuments,
       addClient,
       updateClientStatus,
       deleteClient,
@@ -587,6 +582,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       timeSavedHours,
       getClientById,
       loadClients,
+      loadDocuments,
       addClient,
       updateClientStatus,
       deleteClient,
