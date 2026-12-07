@@ -32,6 +32,7 @@ export function ClientDetailPage() {
     activities,
     runAgent,
     updateClientStatus,
+    deleteClient,
   } = useApp();
   const { addToast } = useToast();
 
@@ -127,6 +128,26 @@ export function ClientDetailPage() {
 
               <button
                 type="button"
+                onClick={() => {
+                  if (!window.confirm(`Archive ${client.name}?`)) return;
+                  void deleteClient(client.id)
+                    .then(() => {
+                      addToast({ title: 'Client archived', description: `${client.name} has been archived.`, variant: 'info' });
+                      navigate('/clients');
+                    })
+                    .catch((error: unknown) => addToast({
+                      title: 'Could not archive client',
+                      description: error instanceof Error ? error.message : 'Please try again.',
+                      variant: 'error',
+                    }));
+                }}
+                className="h-9 px-3.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-red-50 text-xs font-semibold text-[#DC2626] whitespace-nowrap"
+              >
+                Archive
+              </button>
+
+              <button
+                type="button"
                 onClick={() => navigate('/knowledge-base')}
                 className="h-9 px-3.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#111827] inline-flex items-center gap-1.5 whitespace-nowrap"
               >
@@ -152,11 +173,10 @@ export function ClientDetailPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-3.5 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 ${
-                  activeTab === tab.id
+                className={`px-3.5 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 ${activeTab === tab.id
                     ? 'border-[#635BFF] text-[#635BFF]'
                     : 'border-transparent text-[#64748B] hover:text-[#111827]'
-                }`}
+                  }`}
               >
                 <span>{tab.label}</span>
                 {tab.count !== undefined && (
@@ -174,17 +194,17 @@ export function ClientDetailPage() {
           <div className="lg:col-span-2 bg-white rounded-xl border border-[#E5E7EB] p-6 space-y-5">
             <div>
               <h2 className="text-sm font-semibold text-[#111827]">Business Overview</h2>
-              <p className="text-sm text-[#475569] mt-2 leading-relaxed">{client.description}</p>
+              <p className="text-sm text-[#475569] mt-2 leading-relaxed">{client.description || 'Not added yet.'}</p>
             </div>
             <div className="pt-5 border-t border-[#F1F5F9] grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
                 <h3 className="text-xs font-semibold text-[#64748B]">Brand Voice</h3>
-                <p className="text-sm text-[#111827] mt-1.5 leading-relaxed">{client.brandVoice}</p>
+                <p className="text-sm text-[#111827] mt-1.5 leading-relaxed">{client.brandVoice || 'Not added yet.'}</p>
               </div>
               <div>
                 <h3 className="text-xs font-semibold text-[#64748B]">Target Audience</h3>
                 <p className="text-sm text-[#111827] mt-1.5 leading-relaxed">
-                  {client.targetAudience}
+                  {client.targetAudience || 'Not added yet.'}
                 </p>
               </div>
             </div>
@@ -195,12 +215,12 @@ export function ClientDetailPage() {
             <dl className="divide-y divide-[#F1F5F9] text-sm">
               <div className="py-2.5 flex items-center justify-between gap-2">
                 <dt className="text-[#64748B]">Account Lead</dt>
-                <dd className="font-medium text-[#111827]">{client.accountLead}</dd>
+                <dd className="font-medium text-[#111827]">{client.accountLead || '—'}</dd>
               </div>
               <div className="py-2.5 flex items-center justify-between gap-2">
                 <dt className="text-[#64748B]">Monthly Retainer</dt>
                 <dd className="font-mono font-semibold text-[#111827] tabular-nums">
-                  {client.monthlyRetainer}
+                  {client.monthlyRetainer || '—'}
                 </dd>
               </div>
               <div className="py-2.5 flex items-center justify-between gap-2">

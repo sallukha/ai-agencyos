@@ -83,3 +83,33 @@ ALTER TABLE "Client" ADD COLUMN IF NOT EXISTS location VARCHAR(120);
 ALTER TABLE "Client" DROP CONSTRAINT IF EXISTS "Client_status_check";
 ALTER TABLE "Client" ADD CONSTRAINT "Client_status_check"
   CHECK (status IN ('ACTIVE','ONBOARDING','PAUSED','ARCHIVED'));
+
+
+  -- ===== Step 3: Documents =====
+CREATE TABLE IF NOT EXISTS "Document" (
+  id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId" TEXT NOT NULL,
+  "clientId" TEXT NOT NULL,
+  "uploadedByUserId" TEXT NOT NULL,
+  "fileName" VARCHAR(255) NOT NULL,
+  "mimeType" VARCHAR(120) NOT NULL,
+  "fileSizeBytes" BIGINT NOT NULL CHECK ("fileSizeBytes" >= 0),
+  "storageProvider" VARCHAR(40) NOT NULL,
+  "storageKey" TEXT NOT NULL UNIQUE,
+  checksum VARCHAR(128),
+  category VARCHAR(80),
+  status TEXT NOT NULL DEFAULT 'UPLOADED'
+    CHECK (status IN ('UPLOADED','QUEUED','PROCESSING','READY','FAILED','DELETING','DELETED')),
+  "errorCode" TEXT,
+  "errorMessage" TEXT,
+  "pageCount" INTEGER,
+  "lastIndexedAt" TIMESTAMPTZ,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (id, "clientId", "agencyId"),
+  FOREIGN KEY ("clientId", "agencyId") REFERENCES "Client" (id, "agencyId"),
+  FOREIGN KEY ("agencyId", "uploadedByUserId") REFERENCES "AgencyMember" ("agencyId", "userId")
+);
+
+CREATE INDEX IF NOT EXISTS "Document_agency_client_status_idx" ON "Document" ("agencyId", "clientId", status);
+CREATE INDEX IF NOT EXISTS "Document_client_createdAt_idx" ON "Document" ("clientId", "createdAt");

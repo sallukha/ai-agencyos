@@ -1,4 +1,4 @@
-import 'dotenv/config';
+ import 'dotenv/config';
 import { z } from 'zod';
 
 const schema = z.object({
@@ -8,5 +8,7 @@ const schema = z.object({
   FRONTEND_ORIGIN: z.string().url().default('http://localhost:3000'),
   PORT: z.coerce.number().default(4000),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  UPLOAD_DIR: z.string().default('./uploads'),
+  MAX_UPLOAD_MB: z.coerce.number().default(10),
 });
 export const env = schema.parse(process.env);

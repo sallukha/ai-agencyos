@@ -29,6 +29,10 @@ services:
       FRONTEND_ORIGIN: http://localhost:${FRONTEND_PORT:-3000}
       PORT: 4000
       NODE_ENV: ${NODE_ENV:-development}
+      UPLOAD_DIR: /app/uploads # NEW
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-10} # NEW
+    volumes:
+      - uploads-data:/app/uploads # NEW
     depends_on:
       postgres:
         condition: service_healthy
@@ -66,3 +70,4 @@ services:
 
 volumes:
   postgres-data:
+  uploads-data: # NEW

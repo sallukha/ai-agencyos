@@ -18,6 +18,8 @@ COPY --from=build --chown=node:node /app/dist ./dist
 COPY --from=build --chown=node:node /app/scripts ./scripts
 COPY --from=build --chown=node:node /app/src/database/schema.sql ./src/database/schema.sql
 
+RUN mkdir -p /app/uploads && chown node:node /app/uploads
+
 USER node
 EXPOSE 4000
 CMD ["sh", "-c", "node scripts/migrate.mjs && exec node dist/server.js"]
