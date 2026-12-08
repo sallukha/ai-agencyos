@@ -246,3 +246,88 @@ CREATE TABLE IF NOT EXISTS "ApprovalEvent" (
 
 CREATE INDEX IF NOT EXISTS "ApprovalEvent_approval_idx"
   ON "ApprovalEvent" ("approvalId", "createdAt");
+
+
+
+  -- ===== Step 8A: AI Agents =====
+CREATE TABLE IF NOT EXISTS "Agent" (
+  id                TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId"        TEXT NOT NULL REFERENCES "Agency" (id),
+  name              VARCHAR(120) NOT NULL,
+  description       VARCHAR(500) NOT NULL DEFAULT '',
+  "templateKey"     VARCHAR(60),
+  "systemPrompt"    TEXT NOT NULL CHECK (char_length("systemPrompt") BETWEEN 10 AND 8000),
+  tools             JSONB NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(tools) = 'array'),
+  model             VARCHAR(80),
+  temperature       NUMERIC(3,2) NOT NULL DEFAULT 0.7 CHECK (temperature >= 0 AND temperature <= 2),
+  status            VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'
+                    CHECK (status IN ('ACTIVE','PAUSED','ARCHIVED')),
+  "createdByUserId" TEXT NOT NULL,
+  "createdAt"       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "updatedAt"       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "archivedAt"      TIMESTAMPTZ,
+  UNIQUE (id, "agencyId"),
+  FOREIGN KEY ("agencyId", "createdByUserId") REFERENCES "AgencyMember" ("agencyId", "userId")
+);
+
+-- Ek agency mein ek naam do active agents ka nahi
+CREATE UNIQUE INDEX IF NOT EXISTS "Agent_agency_name_unique"
+  ON "Agent" ("agencyId", lower(name)) WHERE "archivedAt" IS NULL;
+
+CREATE INDEX IF NOT EXISTS "Agent_agency_status_idx"
+  ON "Agent" ("agencyId", status);
+
+CREATE TABLE IF NOT EXISTS "AgentRun" (
+  id                   TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId"           TEXT NOT NULL,
+  "agentId"            TEXT NOT NULL,
+  "clientId"           TEXT NOT NULL,
+  "triggeredByUserId"  TEXT NOT NULL,
+  task                 TEXT NOT NULL CHECK (char_length(task) BETWEEN 3 AND 4000),
+  status               VARCHAR(20) NOT NULL DEFAULT 'QUEUED'
+                       CHECK (status IN ('QUEUED','RUNNING','SUCCEEDED','FAILED','CANCELLED')),
+  output               TEXT CHECK (output IS NULL OR char_length(output) <= 100000),
+  "draftId"            TEXT,
+  error                VARCHAR(1000),
+  model                VARCHAR(80),
+  "inputTokens"        INTEGER NOT NULL DEFAULT 0,
+  "outputTokens"       INTEGER NOT NULL DEFAULT 0,
+  "stepCount"          INTEGER NOT NULL DEFAULT 0,
+  "createdAt"          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "startedAt"          TIMESTAMPTZ,
+  "finishedAt"         TIMESTAMPTZ,
+  UNIQUE (id, "agencyId"),
+  FOREIGN KEY ("agentId", "agencyId") REFERENCES "Agent" (id, "agencyId"),
+  FOREIGN KEY ("clientId", "agencyId") REFERENCES "Client" (id, "agencyId"),
+  FOREIGN KEY ("agencyId", "triggeredByUserId") REFERENCES "AgencyMember" ("agencyId", "userId"),
+  FOREIGN KEY ("draftId", "agencyId") REFERENCES "ContentDraft" (id, "agencyId")
+);
+
+CREATE INDEX IF NOT EXISTS "AgentRun_agency_created_idx"
+  ON "AgentRun" ("agencyId", "createdAt" DESC);
+
+CREATE INDEX IF NOT EXISTS "AgentRun_agent_idx"
+  ON "AgentRun" ("agencyId", "agentId", "createdAt" DESC);
+
+CREATE INDEX IF NOT EXISTS "AgentRun_agency_status_idx"
+  ON "AgentRun" ("agencyId", status);
+
+-- Har run ka step-by-step log (append-only, app level)
+CREATE TABLE IF NOT EXISTS "AgentRunStep" (
+  id             TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId"     TEXT NOT NULL,
+  "runId"        TEXT NOT NULL,
+  "stepIndex"    INTEGER NOT NULL CHECK ("stepIndex" >= 0),
+  type           VARCHAR(20) NOT NULL CHECK (type IN ('MODEL','TOOL','ERROR')),
+  "toolName"     VARCHAR(60),
+  args           JSONB,
+  content        TEXT CHECK (content IS NULL OR char_length(content) <= 20000),
+  "inputTokens"  INTEGER NOT NULL DEFAULT 0,
+  "outputTokens" INTEGER NOT NULL DEFAULT 0,
+  "createdAt"    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE ("runId", "stepIndex"),
+  FOREIGN KEY ("runId", "agencyId") REFERENCES "AgentRun" (id, "agencyId") ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS "AgentRunStep_run_idx"
+  ON "AgentRunStep" ("agencyId", "runId", "stepIndex");
