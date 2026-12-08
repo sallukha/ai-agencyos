@@ -49,6 +49,7 @@ export function OverviewPage() {
     runAgent,
     toggleAgentStatus,
     getClientById,
+    settings,
   } = useApp();
   const { addToast } = useToast();
 
@@ -82,7 +83,7 @@ export function OverviewPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#111827]">
-            Good morning, Haris 👋
+            Good morning, {settings.userName.split(' ')[0]} 👋
           </h1>
           <p className="text-sm text-[#64748B] mt-1">
             Here&apos;s what&apos;s happening with your agency today.

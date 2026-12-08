@@ -19,7 +19,6 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useToast } from '../../context/ToastContext';
-import { AVATARS } from '../../data/mockData';
 import { Avatar } from '../ui/Avatar';
 import { cn } from '../../utils/helpers';
 
@@ -356,7 +355,7 @@ export function Header({
             aria-label="Open account menu"
             className="flex items-center gap-2 rounded-lg p-1 hover:bg-[#F8FAFC] transition-colors"
           >
-            <Avatar src={AVATARS.haris} name={settings.userName} size="sm" />
+            <Avatar name={settings.userName} size="sm" />
           </button>
 
           {profileOpen && (
@@ -364,6 +363,7 @@ export function Header({
               <div className="px-4 py-2.5 border-b border-[#E5E7EB]">
                 <p className="text-sm font-semibold text-[#111827] truncate">{settings.userName}</p>
                 <p className="text-xs text-[#64748B] truncate">{settings.userEmail}</p>
+                <p className="text-[11px] font-medium text-[#635BFF] truncate">{settings.userRole}</p>
               </div>
               <button
                 type="button"

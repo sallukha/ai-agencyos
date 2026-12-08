@@ -21,6 +21,7 @@ import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
 import type { ContentType, GeneratedContentItem } from '../types';
 import { archiveDraftApi, fetchDrafts, generateDraftApi, updateDraftApi } from '../utils/contentApi';
+import { submitForApprovalApi } from '../utils/approvalsApi';
 import { countWords } from '../utils/helpers';
 
 const CONTENT_TYPES: Array<{
@@ -41,7 +42,7 @@ const errorText = (error: unknown) => (error instanceof Error ? error.message : 
 
 export function ContentStudioPage() {
   const navigate = useNavigate();
-  const { clients, submitContentForApproval } = useApp();
+  const { clients } = useApp();
   const { addToast } = useToast();
 
   const defaultClient = clients[0];
@@ -62,11 +63,13 @@ export function ContentStudioPage() {
   const [editorTab, setEditorTab] = useState<'edit' | 'preview'>('edit');
   const [isGenerating, setIsGenerating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isSending, setIsSending] = useState(false);
   const [copied, setCopied] = useState(false);
   const [drafts, setDrafts] = useState<GeneratedContentItem[]>([]);
   const [currentDraft, setCurrentDraft] = useState<GeneratedContentItem | null>(null);
 
   const selectedClient = clients.find((c) => c.id === selectedClientId) || defaultClient;
+  const locked = currentDraft !== null && currentDraft.status !== 'draft';
 
   useEffect(() => {
     if (!selectedClientId && defaultClient) {
@@ -194,7 +197,7 @@ export function ContentStudioPage() {
   };
 
   const handleSaveDraft = async () => {
-    if (isSaving) return;
+    if (isSaving || isSending || locked) return;
     if (!currentDraft) {
       addToast({
         title: 'Generate content first',
@@ -255,27 +258,55 @@ export function ContentStudioPage() {
     }
   };
 
-  const handleSendForApproval = () => {
-    const clientId = currentDraft?.clientId ?? selectedClient?.id;
-    if (!clientId) return;
-    if (!editorBody.trim()) {
-      addToast({ title: 'Nothing to send', description: 'Generate or write some content first.', variant: 'error' });
+  const handleSendForApproval = async () => {
+    if (!currentDraft) {
+      addToast({
+        title: 'Generate content first',
+        description: 'Only saved drafts can be sent for approval.',
+        variant: 'info',
+      });
       return;
     }
-    const clientName = clients.find((c) => c.id === clientId)?.name ?? 'the client';
-    submitContentForApproval({
-      title: editorTitle.trim() || 'Untitled Content Asset',
-      clientId,
-      contentType,
-      content: editorBody,
-      seoTitle,
-      seoDescription,
-    });
-    addToast({
-      title: 'Sent for approval',
-      description: `Queued for ${clientName} inside the Approvals module.`,
-      variant: 'success',
-    });
+    if (locked || isSending || isSaving) return;
+    if (!editorBody.trim()) {
+      addToast({ title: 'Nothing to send', description: 'The draft is empty.', variant: 'error' });
+      return;
+    }
+
+    setIsSending(true);
+    try {
+      const saved = await updateDraftApi(currentDraft.id, {
+        title: editorTitle.trim() || 'Untitled Draft',
+        body: editorBody,
+        meta: {
+          seoTitle,
+          seoDescription,
+          targetKeyword: topic.trim(),
+          language,
+          brandVoice: brandVoice.trim(),
+          audience: audience.trim(),
+          length,
+        },
+      });
+      setCurrentDraft(saved);
+      setDrafts((prev) => prev.map((draft) => (draft.id === saved.id ? saved : draft)));
+
+      await submitForApprovalApi(saved.id);
+      const sent = { ...saved, status: 'in_review' as const };
+      setCurrentDraft(sent);
+      setDrafts((prev) => prev.map((draft) => (draft.id === sent.id ? sent : draft)));
+
+      const clientName = clients.find((client) => client.id === sent.clientId)?.name ?? 'the client';
+      addToast({
+        title: 'Sent for approval',
+        description: `Queued for ${clientName} in the Approvals module.`,
+        variant: 'success',
+      });
+    } catch (error) {
+      addToast({ title: 'Could not send for approval', description: errorText(error), variant: 'error' });
+    } finally {
+      setIsSending(false);
+    }
   };
 
   const words = countWords(editorBody);
@@ -557,16 +588,20 @@ export function ContentStudioPage() {
                       <p className="text-xs font-semibold text-[#111827] truncate">{d.title}</p>
                       <p className="text-[11px] text-[#64748B] tabular-nums">
                         {d.contentType} · {d.wordCount} words · {d.updatedAt}
+                        {d.status !== 'draft' ? ` · ${d.status.replace('_', ' ')}` : ''}
                       </p>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleArchive(d)}
-                      aria-label={`Archive ${d.title}`}
-                      className="h-7 w-7 mr-1 rounded-md flex items-center justify-center text-[#94A3B8] hover:text-[#DC2626] hover:bg-red-50 shrink-0"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    {(d.status === 'draft' || d.status === 'rejected') && (
+                      <button
+                        type="button"
+                        onClick={() => void handleArchive(d)}
+                        disabled={isSending && currentDraft?.id === d.id}
+                        aria-label={`Archive ${d.title}`}
+                        className="h-7 w-7 mr-1 rounded-md flex items-center justify-center text-[#94A3B8] hover:text-[#DC2626] hover:bg-red-50 disabled:opacity-60 shrink-0"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>
@@ -611,6 +646,14 @@ export function ContentStudioPage() {
           </div>
 
           <div className="p-5 space-y-4">
+            {locked && currentDraft && (
+              <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] text-xs text-[#475569]">
+                {currentDraft.status === 'in_review' && 'This draft is waiting for approval and cannot be edited.'}
+                {currentDraft.status === 'approved' && 'This draft was approved and is locked.'}
+                {currentDraft.status === 'rejected' && 'This draft was rejected. You can archive it from the list.'}
+              </div>
+            )}
+
             {/* Title */}
             <div>
               <label htmlFor="ed-title" className="block text-xs font-semibold text-[#64748B] mb-1">
@@ -621,6 +664,7 @@ export function ContentStudioPage() {
                 type="text"
                 value={editorTitle}
                 onChange={(e) => setEditorTitle(e.target.value)}
+                readOnly={locked}
                 maxLength={200}
                 placeholder="Title appears here after you generate"
                 className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] font-display font-semibold text-base text-[#111827] focus:outline-none focus:border-[#635BFF]"
@@ -640,6 +684,7 @@ export function ContentStudioPage() {
                 aria-label="SEO Meta Title"
                 value={seoTitle}
                 onChange={(e) => setSeoTitle(e.target.value)}
+                readOnly={locked}
                 maxLength={120}
                 placeholder="Meta Title"
                 className="w-full h-9 px-3 rounded-lg border border-[#E5E7EB] bg-white text-xs text-[#111827] focus:outline-none focus:border-[#635BFF]"
@@ -649,6 +694,7 @@ export function ContentStudioPage() {
                 aria-label="SEO Meta Description"
                 value={seoDescription}
                 onChange={(e) => setSeoDescription(e.target.value)}
+                readOnly={locked}
                 maxLength={300}
                 placeholder="Meta Description"
                 className="w-full p-2.5 rounded-lg border border-[#E5E7EB] bg-white text-xs text-[#475569] focus:outline-none focus:border-[#635BFF]"
@@ -666,6 +712,7 @@ export function ContentStudioPage() {
                   rows={16}
                   value={editorBody}
                   onChange={(e) => setEditorBody(e.target.value)}
+                  readOnly={locked}
                   placeholder="Fill in the brief on the left and click Generate Content. The draft appears here for you to edit."
                   className="w-full p-4 rounded-lg border border-[#E5E7EB] text-sm text-[#111827] leading-relaxed font-sans focus:outline-none focus:border-[#635BFF]"
                 />
@@ -707,7 +754,7 @@ export function ContentStudioPage() {
             <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
-                disabled={isSaving}
+                disabled={isSaving || isSending || locked}
                 onClick={() => void handleSaveDraft()}
                 className="h-9 px-3.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] disabled:opacity-60 text-xs font-semibold text-[#111827] inline-flex items-center gap-1.5 whitespace-nowrap"
               >
@@ -735,12 +782,12 @@ export function ContentStudioPage() {
 
             <button
               type="button"
-              onClick={handleSendForApproval}
-              disabled={!editorBody.trim()}
-              className="h-9 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+              onClick={() => void handleSendForApproval()}
+              disabled={locked || isSending || isSaving || !currentDraft}
+              className="h-9 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
             >
-              <Send className="h-3.5 w-3.5" />
-              <span>Send for Approval</span>
+              {isSending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+              <span>{isSending ? 'Sending...' : 'Send for Approval'}</span>
             </button>
           </div>
         </section>

@@ -17,7 +17,6 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { logout } from '../../utils/auth';
 import { useApp } from '../../context/AppContext';
-import { AVATARS } from '../../data/mockData';
 import { Avatar } from '../ui/Avatar';
 import { cn } from '../../utils/helpers';
 
@@ -174,7 +173,7 @@ export function Sidebar({ mobileOpen, onCloseMobile, onOpenUpgrade }: SidebarPro
           onClick={onCloseMobile}
           className="flex items-center gap-2.5 p-2 rounded-lg hover:bg-white transition-colors"
         >
-          <Avatar src={AVATARS.haris} name={settings.userName} size="sm" />
+          <Avatar name={settings.userName} size="sm" />
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold text-[#111827] truncate">{settings.userName}</p>
             <p className="text-[11px] text-[#64748B] truncate">{settings.userRole}</p>

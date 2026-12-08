@@ -43,6 +43,7 @@ const STATUS: Record<string, GeneratedContentItem['status']> = {
   DRAFT: 'draft',
   PENDING_APPROVAL: 'in_review',
   APPROVED: 'approved',
+  REJECTED: 'rejected',
 };
 
 function toItem(d: ApiDraft): GeneratedContentItem {
@@ -120,3 +121,5 @@ export async function updateDraftApi(
 export async function archiveDraftApi(draftId: string): Promise<void> {
   await apiRequest(`${await base()}/${draftId}`, 'DELETE');
 }
+
+export const studioTypeFromApi = (apiType: string): ContentType => FROM_API[apiType] ?? 'Website Copy';

@@ -185,3 +185,64 @@ ALTER TABLE "ContentDraft" ADD CONSTRAINT "ContentDraft_contentType_check" CHECK
 
 
 
+-- ===== Step 6A: Approvals =====
+CREATE TABLE IF NOT EXISTS "Approval" (
+  id                  TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId"          TEXT NOT NULL,
+  "clientId"          TEXT NOT NULL,
+  "draftId"           TEXT NOT NULL,
+  "submittedByUserId" TEXT NOT NULL,
+  status              VARCHAR(30) NOT NULL DEFAULT 'PENDING'
+                      CHECK (status IN ('PENDING','APPROVED','CHANGES_REQUESTED','REJECTED','CANCELLED')),
+  -- Bhejte waqt ki copy: reviewer yahi dekhta hai
+  title               VARCHAR(200) NOT NULL,
+  "contentType"       VARCHAR(30) NOT NULL,
+  body                TEXT NOT NULL CHECK (char_length(body) <= 100000),
+  meta                JSONB NOT NULL DEFAULT '{}'::jsonb,
+  "draftVersion"      INTEGER NOT NULL CHECK ("draftVersion" >= 1),
+  "decidedByUserId"   TEXT,
+  "decidedAt"         TIMESTAMPTZ,
+  "decisionComment"   TEXT CHECK ("decisionComment" IS NULL OR char_length("decisionComment") <= 2000),
+  "selfApproved"      BOOLEAN NOT NULL DEFAULT false,
+  "createdAt"         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "updatedAt"         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (id, "agencyId"),
+  -- PENDING hai to faisla nahi hua; faisla hua hai to PENDING nahi
+  CHECK ((status = 'PENDING') = ("decidedAt" IS NULL)),
+  -- selfApproved sirf tab jab sach mein bhejne wale ne hi approve kiya
+  CHECK (NOT "selfApproved" OR (status = 'APPROVED' AND "decidedByUserId" = "submittedByUserId")),
+  FOREIGN KEY ("draftId", "agencyId") REFERENCES "ContentDraft" (id, "agencyId"),
+  FOREIGN KEY ("clientId", "agencyId") REFERENCES "Client" (id, "agencyId"),
+  FOREIGN KEY ("agencyId", "submittedByUserId") REFERENCES "AgencyMember" ("agencyId", "userId"),
+  FOREIGN KEY ("agencyId", "decidedByUserId") REFERENCES "AgencyMember" ("agencyId", "userId")
+);
+
+-- Ek draft ka ek hi round PENDING ho sakta hai
+CREATE UNIQUE INDEX IF NOT EXISTS "Approval_one_pending_per_draft"
+  ON "Approval" ("draftId") WHERE status = 'PENDING';
+
+CREATE INDEX IF NOT EXISTS "Approval_agency_status_idx"
+  ON "Approval" ("agencyId", status, "createdAt" DESC);
+
+CREATE INDEX IF NOT EXISTS "Approval_agency_client_idx"
+  ON "Approval" ("agencyId", "clientId");
+
+CREATE INDEX IF NOT EXISTS "Approval_draft_idx"
+  ON "Approval" ("draftId");
+
+-- Itihaas: sirf nayi rows jodte hain, purani kabhi badalte ya hatate nahi
+CREATE TABLE IF NOT EXISTS "ApprovalEvent" (
+  id            TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId"    TEXT NOT NULL,
+  "approvalId"  TEXT NOT NULL,
+  "actorUserId" TEXT NOT NULL,
+  action        VARCHAR(30) NOT NULL
+                CHECK (action IN ('SUBMITTED','APPROVED','CHANGES_REQUESTED','REJECTED','CANCELLED','COMMENTED')),
+  comment       TEXT CHECK (comment IS NULL OR char_length(comment) <= 2000),
+  "createdAt"   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  FOREIGN KEY ("approvalId", "agencyId") REFERENCES "Approval" (id, "agencyId"),
+  FOREIGN KEY ("agencyId", "actorUserId") REFERENCES "AgencyMember" ("agencyId", "userId")
+);
+
+CREATE INDEX IF NOT EXISTS "ApprovalEvent_approval_idx"
+  ON "ApprovalEvent" ("approvalId", "createdAt");

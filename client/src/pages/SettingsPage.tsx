@@ -16,7 +16,6 @@ import {
 import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
 import { TeamMembers } from '../components/TeamMembers';
-import { AVATARS } from '../data/mockData';
 import { TeamMember } from '../types';
 import { Avatar } from '../components/ui/Avatar';
 
@@ -225,7 +224,7 @@ export function SettingsPage() {
                 </p>
               </div>
               <div className="flex items-center gap-4">
-                <Avatar src={AVATARS.haris} name={settings.userName} size="lg" />
+                <Avatar name={settings.userName} size="lg" />
                 <div>
                   <p className="text-sm font-semibold text-[#111827]">{settings.userName}</p>
                   <p className="text-xs text-[#64748B]">{settings.userRole}</p>

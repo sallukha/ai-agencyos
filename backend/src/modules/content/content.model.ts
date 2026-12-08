@@ -164,7 +164,7 @@ export async function archiveDraft(agencyId: string, draftId: string): Promise<b
   const result = await pool.query(
     `UPDATE "ContentDraft"
         SET status = 'ARCHIVED', "archivedAt" = now(), "updatedAt" = now()
-      WHERE id = $2 AND "agencyId" = $1 AND status = 'DRAFT'`,
+    WHERE id = $2 AND "agencyId" = $1 AND status IN ('DRAFT', 'REJECTED')`,
     [agencyId, draftId]
   );
   return (result.rowCount ?? 0) > 0;

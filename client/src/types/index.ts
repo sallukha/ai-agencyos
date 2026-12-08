@@ -94,7 +94,7 @@ export interface GeneratedContentItem {
   language: string;
   brandVoice: string;
   updatedAt: string;
-  status: 'draft' | 'in_review' | 'approved';
+  status: 'draft' | 'in_review' | 'approved' | 'rejected';
   sources?: Array<{ fileName: string; chunkIndex: number; score: number; excerpt: string }>;
 }
 
@@ -119,7 +119,7 @@ export interface Workflow {
   steps: WorkflowStep[];
 }
 
-export type ApprovalStatus = 'pending' | 'approved' | 'changes_requested';
+export type ApprovalStatus = 'pending' | 'approved' | 'changes_requested' | 'rejected' | 'cancelled';
 
 export interface ApprovalVersion {
   version: string;
@@ -142,6 +142,10 @@ export interface ApprovalItem {
   seoDescription?: string;
   feedback: string;
   versions: ApprovalVersion[];
+  draftId?: string;
+  submittedByUserId?: string;
+  decidedByName?: string;
+  selfApproved?: boolean;
 }
 
 export interface ActivityItem {

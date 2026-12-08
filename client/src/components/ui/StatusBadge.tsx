@@ -12,6 +12,8 @@ export type StatusVariant =
   | 'pending'
   | 'approved'
   | 'changes_requested'
+  | 'rejected'
+  | 'cancelled'
   | 'connected'
   | 'disconnected';
 
@@ -36,6 +38,8 @@ const STATUS_MAP: Record<
   processing: { label: 'Processing', textClass: 'text-[#635BFF]', icon: Loader2 },
   changes_requested: { label: 'Changes Requested', textClass: 'text-[#DC2626]', icon: AlertCircle },
   failed: { label: 'Failed', textClass: 'text-[#DC2626]', icon: AlertCircle },
+  rejected: { label: 'Rejected', textClass: 'text-[#DC2626]', icon: AlertCircle },
+  cancelled: { label: 'Cancelled', textClass: 'text-[#64748B]', icon: PauseCircle },
 };
 
 export function StatusBadge({ status, className }: StatusBadgeProps) {

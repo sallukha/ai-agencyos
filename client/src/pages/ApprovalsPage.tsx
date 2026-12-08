@@ -1,44 +1,101 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckSquare, ArrowUpRight, FilePenLine } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
-import { ApprovalItem, ApprovalStatus } from '../types';
+import type { ApprovalItem, ApprovalStatus } from '../types';
+import {
+  cancelApprovalApi,
+  decideApprovalApi,
+  fetchApproval,
+  fetchApprovals,
+  fetchMyAccess,
+  type DecisionAction,
+} from '../utils/approvalsApi';
 import { SearchInput } from '../components/ui/SearchInput';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { Avatar } from '../components/ui/Avatar';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ApprovalDetailModal } from '../components/approvals/ApprovalDetailModal';
 
+const TABS: Array<{ id: ApprovalStatus; label: string }> = [
+  { id: 'pending', label: 'Pending' },
+  { id: 'approved', label: 'Approved' },
+  { id: 'changes_requested', label: 'Changes Requested' },
+  { id: 'rejected', label: 'Rejected' },
+  { id: 'cancelled', label: 'Cancelled' },
+];
+
+const errorText = (error: unknown) => (error instanceof Error ? error.message : 'Please try again.');
+
 export function ApprovalsPage() {
   const navigate = useNavigate();
-  const { approvals, clients, getClientById, updateApprovalStatus } = useApp();
+  const { clients, getClientById } = useApp();
   const { addToast } = useToast();
+
+  const [approvals, setApprovals] = useState<ApprovalItem[]>([]);
+  const [access, setAccess] = useState<{ userId: string; role: string } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadingDetailId, setLoadingDetailId] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<ApprovalStatus>('pending');
   const [search, setSearch] = useState('');
   const [clientFilter, setClientFilter] = useState('all');
   const [selectedItem, setSelectedItem] = useState<ApprovalItem | null>(null);
 
-  const counts = useMemo(
-    () => ({
-      pending: approvals.filter((a) => a.status === 'pending').length,
-      approved: approvals.filter((a) => a.status === 'approved').length,
-      changes_requested: approvals.filter((a) => a.status === 'changes_requested').length,
-    }),
-    [approvals]
-  );
+  const reload = async () => {
+    try {
+      setApprovals(await fetchApprovals());
+    } catch (error) {
+      addToast({ title: 'Could not refresh approvals', description: errorText(error), variant: 'error' });
+    }
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([fetchApprovals(), fetchMyAccess()])
+      .then(([items, me]) => {
+        if (cancelled) return;
+        setApprovals(items);
+        setAccess(me);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          addToast({ title: 'Could not load approvals', description: errorText(error), variant: 'error' });
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [addToast]);
+
+  const counts = useMemo(() => {
+    const result: Record<ApprovalStatus, number> = {
+      pending: 0,
+      approved: 0,
+      changes_requested: 0,
+      rejected: 0,
+      cancelled: 0,
+    };
+    approvals.forEach((approval) => {
+      result[approval.status] += 1;
+    });
+    return result;
+  }, [approvals]);
 
   const filteredItems = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const query = search.trim().toLowerCase();
     return approvals.filter((item) => {
       if (item.status !== activeTab) return false;
       if (clientFilter !== 'all' && item.clientId !== clientFilter) return false;
       if (
-        q &&
-        !item.title.toLowerCase().includes(q) &&
-        !item.contentType.toLowerCase().includes(q) &&
-        !item.submittedBy.toLowerCase().includes(q)
+        query &&
+        !item.title.toLowerCase().includes(query) &&
+        !item.contentType.toLowerCase().includes(query) &&
+        !item.submittedBy.toLowerCase().includes(query)
       ) {
         return false;
       }
@@ -46,21 +103,77 @@ export function ApprovalsPage() {
     });
   }, [activeTab, approvals, clientFilter, search]);
 
-  const tabs: Array<{ id: ApprovalStatus; label: string; count: number }> = [
-    { id: 'pending', label: 'Pending', count: counts.pending },
-    { id: 'approved', label: 'Approved', count: counts.approved },
-    { id: 'changes_requested', label: 'Changes Requested', count: counts.changes_requested },
-  ];
+  const openItem = async (item: ApprovalItem) => {
+    setSelectedItem(item);
+    setLoadingDetailId(item.id);
+    try {
+      const full = await fetchApproval(item.id);
+      setSelectedItem((current) => (current && current.id === full.id ? full : current));
+    } catch (error) {
+      addToast({ title: 'Could not load approval history', description: errorText(error), variant: 'error' });
+    } finally {
+      setLoadingDetailId((current) => (current === item.id ? null : current));
+    }
+  };
+
+  const role = access?.role ?? '';
+  const isOwnSubmission = Boolean(selectedItem && access && selectedItem.submittedByUserId === access.userId);
+  const isPending = selectedItem?.status === 'pending';
+  const roleCanReview = role === 'OWNER' || role === 'ADMIN' || role === 'APPROVER';
+  const canReview = Boolean(isPending && roleCanReview && (!isOwnSubmission || role === 'OWNER'));
+  const canCancel = Boolean(isPending && access && (isOwnSubmission || role === 'OWNER' || role === 'ADMIN'));
+  const reviewHint = !roleCanReview
+    ? 'Only owners, admins and approvers can review submissions.'
+    : isOwnSubmission
+      ? 'You cannot review your own submission. Another reviewer needs to approve it.'
+      : '';
+
+  const handleDecide = async (action: DecisionAction, note: string) => {
+    if (!selectedItem) return;
+    try {
+      const updated = await decideApprovalApi(selectedItem.id, action, note);
+      setApprovals((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+      setSelectedItem(null);
+      addToast({
+        title:
+          action === 'APPROVE' ? 'Content approved' : action === 'REJECT' ? 'Content rejected' : 'Changes requested',
+        description:
+          action === 'APPROVE'
+            ? 'Moved to the Approved tab and recorded in the history.'
+            : action === 'REJECT'
+              ? 'The draft was rejected and the team was notified in the history.'
+              : 'Your note was sent back. The author can edit and send it again.',
+        variant: action === 'APPROVE' ? 'success' : 'warning',
+      });
+    } catch (error) {
+      await reload();
+      throw error;
+    }
+  };
+
+  const handleCancel = async (note: string) => {
+    if (!selectedItem) return;
+    try {
+      const updated = await cancelApprovalApi(selectedItem.id, note);
+      setApprovals((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+      setSelectedItem(null);
+      addToast({
+        title: 'Submission cancelled',
+        description: 'The draft is back in Content Studio and can be edited.',
+        variant: 'info',
+      });
+    } catch (error) {
+      await reload();
+      throw error;
+    }
+  };
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#111827]">Content Approvals</h1>
-          <p className="text-sm text-[#64748B] mt-1">
-            Review and manage content before it goes live.
-          </p>
+          <p className="text-sm text-[#64748B] mt-1">Review and manage content before it goes live.</p>
         </div>
         <button
           type="button"
@@ -72,22 +185,19 @@ export function ApprovalsPage() {
         </button>
       </div>
 
-      {/* Status Tabs & Filters */}
       <div className="bg-white rounded-xl border border-[#E5E7EB] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-center gap-1 p-1 bg-[#F8FAFC] border border-[#E5E7EB] rounded-lg self-start overflow-x-auto max-w-full">
-          {tabs.map((tab) => (
+          {TABS.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
               className={`px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap flex items-center gap-2 ${
-                activeTab === tab.id
-                  ? 'bg-white text-[#111827] shadow-xs'
-                  : 'text-[#64748B] hover:text-[#111827]'
+                activeTab === tab.id ? 'bg-white text-[#111827] shadow-xs' : 'text-[#64748B] hover:text-[#111827]'
               }`}
             >
               <span>{tab.label}</span>
-              <span className="font-mono tabular-nums opacity-75">{tab.count}</span>
+              <span className="font-mono tabular-nums opacity-75">{counts[tab.id]}</span>
             </button>
           ))}
         </div>
@@ -106,17 +216,18 @@ export function ApprovalsPage() {
             className="h-10 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
           >
             <option value="all">All Clients</option>
-            {clients.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
+            {clients.map((client) => (
+              <option key={client.id} value={client.id}>
+                {client.name}
               </option>
             ))}
           </select>
         </div>
       </div>
 
-      {/* Approval Cards */}
-      {filteredItems.length === 0 ? (
+      {loading ? (
+        <p className="text-sm text-[#64748B]">Loading approvals...</p>
+      ) : filteredItems.length === 0 ? (
         <EmptyState
           icon={<CheckSquare className="h-5 w-5" />}
           title={`No ${activeTab.replace('_', ' ')} items`}
@@ -131,7 +242,7 @@ export function ApprovalsPage() {
             return (
               <article
                 key={item.id}
-                onClick={() => setSelectedItem(item)}
+                onClick={() => void openItem(item)}
                 className="group bg-white rounded-xl border border-[#E5E7EB] hover:border-[#635BFF]/40 transition-colors p-5 cursor-pointer flex flex-col justify-between"
               >
                 <div>
@@ -166,7 +277,7 @@ export function ApprovalsPage() {
                     </span>
                   </div>
                   <span className="text-xs font-semibold text-[#635BFF] inline-flex items-center gap-1 whitespace-nowrap shrink-0">
-                    <span>Review</span>
+                    <span>{item.status === 'pending' ? 'Review' : 'View'}</span>
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </span>
                 </div>
@@ -179,18 +290,13 @@ export function ApprovalsPage() {
       <ApprovalDetailModal
         item={selectedItem}
         clientName={selectedItem ? getClientById(selectedItem.clientId)?.name ?? 'Client' : ''}
+        canReview={canReview}
+        canCancel={canCancel}
+        reviewHint={reviewHint}
+        loadingDetail={loadingDetailId === selectedItem?.id}
         onClose={() => setSelectedItem(null)}
-        onUpdateStatus={(id, status, feedback) => {
-          updateApprovalStatus(id, status, feedback);
-          addToast({
-            title: status === 'approved' ? 'Content approved' : 'Changes requested',
-            description:
-              status === 'approved'
-                ? 'Moved to Approved queue and logged in version history.'
-                : 'Editorial feedback sent back to content team.',
-            variant: status === 'approved' ? 'success' : 'warning',
-          });
-        }}
+        onDecide={handleDecide}
+        onCancel={handleCancel}
       />
     </div>
   );
