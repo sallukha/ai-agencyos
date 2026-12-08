@@ -95,6 +95,7 @@ export interface GeneratedContentItem {
   brandVoice: string;
   updatedAt: string;
   status: 'draft' | 'in_review' | 'approved';
+  sources?: Array<{ fileName: string; chunkIndex: number; score: number; excerpt: string }>;
 }
 
 export interface WorkflowStep {

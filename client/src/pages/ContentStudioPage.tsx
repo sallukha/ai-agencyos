@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Wand2,
@@ -15,11 +15,12 @@ import {
   ClipboardList,
   Check,
   Loader2,
+  Trash2,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
-import { ContentType } from '../types';
-import { generateSimulatedContent } from '../data/mockData';
+import type { ContentType, GeneratedContentItem } from '../types';
+import { archiveDraftApi, fetchDrafts, generateDraftApi, updateDraftApi } from '../utils/contentApi';
 import { countWords } from '../utils/helpers';
 
 const CONTENT_TYPES: Array<{
@@ -36,70 +37,74 @@ const CONTENT_TYPES: Array<{
   { type: 'Content Brief', label: 'Content Brief', icon: ClipboardList },
 ];
 
-const INITIAL_SAMPLE_BODY = `# Painless Dental Implants in Bengaluru: Cost, Procedure & Recovery Guide
-
-Missing teeth affect far more than your smile—they gradually change how you chew, speak, and feel in everyday conversations. At ABC Dental Clinic across Indiranagar, Koramangala, and Whitefield, our prosthodontic team uses Swiss Straumann titanium implants and CBCT 3D guided placement to restore natural bite function with minimal downtime.
-
-## Who Is a Good Candidate for Dental Implants?
-Most healthy adults with one or more missing teeth qualify for implant placement. During your ₹500 initial consultation and complimentary digital X-ray, our specialists evaluate jawbone density, gum health, and bite alignment to map out a tailored treatment plan.
-
-## Step-by-Step Guided Implant Procedure
-1. **3D CBCT Digital Scan**: Pinpoints exact nerve pathways and bone volume before any procedure begins.
-2. **Gentle Micro-Placement**: Performed under computer-assisted local anesthesia so patients stay relaxed and pain-free.
-3. **Healing & Osseointegration**: The biocompatible titanium post bonds securely with natural bone over 8 to 12 weeks.
-4. **Custom Zirconia Crown**: Color-matched to adjacent teeth for a seamless, long-lasting finish.
-
-## Dental Implant Cost in Bengaluru (2026)
-Single-tooth dental implants at ABC Dental Clinic start at ₹28,000 including abutment and custom zirconia crown, with transparent itemized estimates shared upfront and zero-cost EMI plans available.
-
-## Frequently Asked Questions
-
-### How long do dental implants last?
-With routine brushing, flossing, and 6-month hygiene reviews, titanium dental implants routinely last 15 to 25+ years.
-
-### Can I return to work the next day?
-Yes. Most working professionals resume desk duties within 24 hours with simple soft-food guidance for the first 3 days.`;
+const errorText = (error: unknown) => (error instanceof Error ? error.message : 'Please try again.');
 
 export function ContentStudioPage() {
   const navigate = useNavigate();
-  const { clients, drafts, saveDraft, submitContentForApproval } = useApp();
+  const { clients, submitContentForApproval } = useApp();
   const { addToast } = useToast();
 
   const defaultClient = clients[0];
   const [selectedClientId, setSelectedClientId] = useState(defaultClient?.id || '');
   const [contentType, setContentType] = useState<ContentType>('SEO Blog');
-  const [topic, setTopic] = useState('Painless Dental Implants in Bengaluru');
-  const [audience, setAudience] = useState(
-    defaultClient?.targetAudience || 'Urban working professionals aged 26–55'
-  );
+  const [topic, setTopic] = useState('');
+  const [audience, setAudience] = useState(defaultClient?.targetAudience || '');
   const [language, setLanguage] = useState('English (India)');
-  const [brandVoice, setBrandVoice] = useState(
-    defaultClient?.brandVoice || 'Reassuring, clinically credible, warm, and jargon-free'
-  );
-  const [length, setLength] = useState('Long-Form (~1,200 words)');
-  const [instructions, setInstructions] = useState(
-    'Mention Bengaluru clinic locations, include transparent INR pricing ranges, and add 2 patient FAQs.'
-  );
+  const [brandVoice, setBrandVoice] = useState(defaultClient?.brandVoice || '');
+  const [length, setLength] = useState('Medium (~800 words)');
+  const [instructions, setInstructions] = useState('');
 
   // Editor state
-  const [editorTitle, setEditorTitle] = useState(
-    'Painless Dental Implants in Bengaluru: Cost, Procedure & Recovery Guide'
-  );
-  const [seoTitle, setSeoTitle] = useState(
-    'Dental Implants in Bengaluru | Cost & Recovery | ABC Dental Clinic'
-  );
-  const [seoDescription, setSeoDescription] = useState(
-    'Explore painless CBCT-guided dental implants at ABC Dental Clinic in Indiranagar & Koramangala. Transparent INR pricing, procedure timeline, and recovery FAQs.'
-  );
-  const [editorBody, setEditorBody] = useState(INITIAL_SAMPLE_BODY);
+  const [editorTitle, setEditorTitle] = useState('');
+  const [seoTitle, setSeoTitle] = useState('');
+  const [seoDescription, setSeoDescription] = useState('');
+  const [editorBody, setEditorBody] = useState('');
   const [editorTab, setEditorTab] = useState<'edit' | 'preview'>('edit');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [drafts, setDrafts] = useState<GeneratedContentItem[]>([]);
+  const [currentDraft, setCurrentDraft] = useState<GeneratedContentItem | null>(null);
 
   const selectedClient = clients.find((c) => c.id === selectedClientId) || defaultClient;
 
+  useEffect(() => {
+    if (!selectedClientId && defaultClient) {
+      setSelectedClientId(defaultClient.id);
+      setAudience(defaultClient.targetAudience);
+      setBrandVoice(defaultClient.brandVoice);
+    }
+  }, [defaultClient, selectedClientId]);
+
+  useEffect(() => {
+    if (!selectedClientId) {
+      setDrafts([]);
+      return;
+    }
+    let cancelled = false;
+    fetchDrafts(selectedClientId)
+      .then((list) => {
+        if (!cancelled) setDrafts(list);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          addToast({ title: 'Could not load drafts', description: errorText(error), variant: 'error' });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedClientId, addToast]);
+
   const handleClientChange = (newId: string) => {
     setSelectedClientId(newId);
+    setDrafts([]);
+    setCurrentDraft(null);
+    setEditorTitle('');
+    setSeoTitle('');
+    setSeoDescription('');
+    setEditorBody('');
+    setTopic('');
     const cli = clients.find((c) => c.id === newId);
     if (cli) {
       setAudience(cli.targetAudience);
@@ -107,32 +112,74 @@ export function ContentStudioPage() {
     }
   };
 
-  const runGeneration = (customType?: ContentType) => {
-    if (!selectedClient) return;
-    setIsGenerating(true);
-    const resolvedType = customType || contentType;
-    window.setTimeout(() => {
-      const output = generateSimulatedContent({
-        client: selectedClient,
-        contentType: resolvedType,
-        topic,
-        audience,
-        language,
-        brandVoice,
-        length,
-        instructions,
-      });
-      setEditorTitle(output.title);
-      setSeoTitle(output.seoTitle);
-      setSeoDescription(output.seoDescription);
-      setEditorBody(output.body);
-      setIsGenerating(false);
+  const loadIntoEditor = (draft: GeneratedContentItem) => {
+    setCurrentDraft(draft);
+    setSelectedClientId(draft.clientId);
+    setEditorTitle(draft.title);
+    setSeoTitle(draft.seoTitle);
+    setSeoDescription(draft.seoDescription);
+    setEditorBody(draft.body);
+    setContentType(draft.contentType);
+    setTopic(draft.targetKeyword || draft.title);
+    if (draft.language) setLanguage(draft.language);
+    if (draft.brandVoice) setBrandVoice(draft.brandVoice);
+  };
+
+  const runGeneration = async () => {
+    if (!selectedClient || isGenerating) return;
+    if (topic.trim().length < 5) {
       addToast({
-        title: `${resolvedType} generated`,
-        description: `Drafted using ${selectedClient.name}'s Knowledge Base & brand voice.`,
-        variant: 'success',
+        title: 'Add a topic first',
+        description: 'Write at least a few words about what the content should cover.',
+        variant: 'error',
       });
-    }, 520);
+      return;
+    }
+
+    setIsGenerating(true);
+    try {
+      const brief = [
+        `Topic: ${topic.trim()}`,
+        instructions.trim() && `Additional instructions: ${instructions.trim()}`,
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      const result = await generateDraftApi({
+        clientId: selectedClient.id,
+        brief,
+        contentType,
+        title: topic.trim().slice(0, 200),
+        options: {
+          targetKeyword: topic.trim(),
+          audience: audience.trim(),
+          language,
+          length,
+          brandVoice: brandVoice.trim(),
+        },
+      });
+
+      loadIntoEditor(result.draft);
+      setDrafts((prev) => [result.draft, ...prev]);
+      addToast({
+        title: `${contentType} generated`,
+        description: result.usedKnowledge
+          ? `Drafted using ${selectedClient.name}'s Knowledge Base and brand voice.`
+          : `No matching documents found. Drafted from ${selectedClient.name}'s client profile only.`,
+        variant: result.usedKnowledge ? 'success' : 'info',
+      });
+      if (result.truncated) {
+        addToast({
+          title: 'Draft may be cut short',
+          description: 'The AI hit its length limit. Try a shorter length or Regenerate.',
+          variant: 'warning',
+        });
+      }
+    } catch (error) {
+      addToast({ title: 'Could not generate content', description: errorText(error), variant: 'error' });
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   const handleCopy = async () => {
@@ -146,33 +193,79 @@ export function ContentStudioPage() {
     }
   };
 
-  const handleSaveDraft = () => {
-    if (!selectedClient) return;
-    saveDraft({
-      clientId: selectedClient.id,
-      contentType,
-      title: editorTitle.trim() || 'Untitled Draft',
-      seoTitle,
-      seoDescription,
-      targetKeyword: topic,
-      body: editorBody,
-      wordCount: countWords(editorBody),
-      language,
-      brandVoice,
-      status: 'draft',
-    });
-    addToast({
-      title: 'Draft saved',
-      description: 'Stored in Content Studio and linked to the client workspace.',
-      variant: 'success',
-    });
+  const handleSaveDraft = async () => {
+    if (isSaving) return;
+    if (!currentDraft) {
+      addToast({
+        title: 'Generate content first',
+        description: 'Drafts are created when you generate. Then edit and save your changes.',
+        variant: 'info',
+      });
+      return;
+    }
+    if (!editorBody.trim()) {
+      addToast({ title: 'Content is empty', variant: 'error' });
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const updated = await updateDraftApi(currentDraft.id, {
+        title: editorTitle.trim() || 'Untitled Draft',
+        body: editorBody,
+        meta: {
+          seoTitle,
+          seoDescription,
+          targetKeyword: topic.trim(),
+          language,
+          brandVoice: brandVoice.trim(),
+          audience: audience.trim(),
+          length,
+        },
+      });
+      setCurrentDraft(updated);
+      setDrafts((prev) => prev.map((draft) => (draft.id === updated.id ? updated : draft)));
+      addToast({
+        title: 'Draft saved',
+        description: 'Your changes were saved to this client workspace.',
+        variant: 'success',
+      });
+    } catch (error) {
+      addToast({ title: 'Could not save draft', description: errorText(error), variant: 'error' });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleArchive = async (draft: GeneratedContentItem) => {
+    if (!window.confirm(`Archive "${draft.title}"?`)) return;
+    try {
+      await archiveDraftApi(draft.id);
+      setDrafts((prev) => prev.filter((item) => item.id !== draft.id));
+      if (currentDraft?.id === draft.id) {
+        setCurrentDraft(null);
+        setEditorTitle('');
+        setSeoTitle('');
+        setSeoDescription('');
+        setEditorBody('');
+      }
+      addToast({ title: 'Draft archived', variant: 'warning' });
+    } catch (error) {
+      addToast({ title: 'Could not archive draft', description: errorText(error), variant: 'error' });
+    }
   };
 
   const handleSendForApproval = () => {
-    if (!selectedClient) return;
+    const clientId = currentDraft?.clientId ?? selectedClient?.id;
+    if (!clientId) return;
+    if (!editorBody.trim()) {
+      addToast({ title: 'Nothing to send', description: 'Generate or write some content first.', variant: 'error' });
+      return;
+    }
+    const clientName = clients.find((c) => c.id === clientId)?.name ?? 'the client';
     submitContentForApproval({
       title: editorTitle.trim() || 'Untitled Content Asset',
-      clientId: selectedClient.id,
+      clientId,
       contentType,
       content: editorBody,
       seoTitle,
@@ -180,7 +273,7 @@ export function ContentStudioPage() {
     });
     addToast({
       title: 'Sent for approval',
-      description: `Queued for ${selectedClient.name} inside the Approvals module.`,
+      description: `Queued for ${clientName} inside the Approvals module.`,
       variant: 'success',
     });
   };
@@ -190,6 +283,9 @@ export function ContentStudioPage() {
 
   // Simple markdown renderer for clean preview tab
   const renderPreview = (markdown: string) => {
+    if (!markdown.trim()) {
+      return <p className="text-sm text-[#64748B]">Nothing to preview yet.</p>;
+    }
     return markdown.split('\n').map((line, i) => {
       if (line.startsWith('# ')) {
         return (
@@ -249,6 +345,12 @@ export function ContentStudioPage() {
         </button>
       </div>
 
+      {clients.length === 0 && (
+        <p className="text-sm text-[#B45309] bg-[#FFFBEB] border border-[#FDE68A] rounded-lg p-3">
+          Create a client first. Every piece of content is written for a client.
+        </p>
+      )}
+
       {/* Content Type Selector Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
         {CONTENT_TYPES.map((item) => {
@@ -291,6 +393,7 @@ export function ContentStudioPage() {
               <select
                 id="cs-client"
                 value={selectedClientId}
+                disabled={isGenerating}
                 onChange={(e) => handleClientChange(e.target.value)}
                 className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
               >
@@ -329,7 +432,8 @@ export function ContentStudioPage() {
                 type="text"
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
-                placeholder="e.g., Painless Dental Implants in Bengaluru"
+                maxLength={200}
+                placeholder="e.g., Why cricket teams need online scoring"
                 className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
               />
             </div>
@@ -343,6 +447,7 @@ export function ContentStudioPage() {
                 type="text"
                 value={audience}
                 onChange={(e) => setAudience(e.target.value)}
+                maxLength={300}
                 className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
               />
             </div>
@@ -405,6 +510,7 @@ export function ContentStudioPage() {
                 rows={3}
                 value={instructions}
                 onChange={(e) => setInstructions(e.target.value)}
+                maxLength={1500}
                 placeholder="Include CTA links, local mentions, compliance caveats, or structure preferences..."
                 className="w-full p-3 rounded-lg border border-[#E5E7EB] text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
               />
@@ -412,9 +518,9 @@ export function ContentStudioPage() {
 
             <button
               type="button"
-              disabled={isGenerating}
-              onClick={() => runGeneration()}
-              className="w-full h-11 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] disabled:opacity-70 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+              disabled={isGenerating || !selectedClient}
+              onClick={() => void runGeneration()}
+              className="w-full h-11 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] disabled:opacity-70 disabled:cursor-not-allowed text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
             >
               {isGenerating ? (
                 <>
@@ -433,26 +539,35 @@ export function ContentStudioPage() {
           {drafts.length > 0 && (
             <div className="pt-4 border-t border-[#E5E7EB]">
               <p className="text-xs font-semibold text-[#64748B] mb-2">Saved Drafts ({drafts.length})</p>
-              <div className="space-y-1.5 max-h-36 overflow-y-auto">
-                {drafts.slice(0, 4).map((d) => (
-                  <button
+              <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                {drafts.map((d) => (
+                  <div
                     key={d.id}
-                    type="button"
-                    onClick={() => {
-                      setEditorTitle(d.title);
-                      setSeoTitle(d.seoTitle);
-                      setSeoDescription(d.seoDescription);
-                      setEditorBody(d.body);
-                      setContentType(d.contentType);
-                      setSelectedClientId(d.clientId);
-                    }}
-                    className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#F8FAFC] border border-transparent hover:border-[#E5E7EB] transition-colors"
+                    className={`flex items-center gap-1 rounded-lg border transition-colors ${
+                      currentDraft?.id === d.id
+                        ? 'border-[#635BFF]/40 bg-[#635BFF]/[0.04]'
+                        : 'border-transparent hover:bg-[#F8FAFC] hover:border-[#E5E7EB]'
+                    }`}
                   >
-                    <p className="text-xs font-semibold text-[#111827] truncate">{d.title}</p>
-                    <p className="text-[11px] text-[#64748B] tabular-nums">
-                      {d.contentType} · {d.wordCount} words · {d.updatedAt}
-                    </p>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => loadIntoEditor(d)}
+                      className="flex-1 min-w-0 text-left px-3 py-2"
+                    >
+                      <p className="text-xs font-semibold text-[#111827] truncate">{d.title}</p>
+                      <p className="text-[11px] text-[#64748B] tabular-nums">
+                        {d.contentType} · {d.wordCount} words · {d.updatedAt}
+                      </p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleArchive(d)}
+                      aria-label={`Archive ${d.title}`}
+                      className="h-7 w-7 mr-1 rounded-md flex items-center justify-center text-[#94A3B8] hover:text-[#DC2626] hover:bg-red-50 shrink-0"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 ))}
               </div>
             </div>
@@ -506,6 +621,8 @@ export function ContentStudioPage() {
                 type="text"
                 value={editorTitle}
                 onChange={(e) => setEditorTitle(e.target.value)}
+                maxLength={200}
+                placeholder="Title appears here after you generate"
                 className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] font-display font-semibold text-base text-[#111827] focus:outline-none focus:border-[#635BFF]"
               />
             </div>
@@ -523,6 +640,7 @@ export function ContentStudioPage() {
                 aria-label="SEO Meta Title"
                 value={seoTitle}
                 onChange={(e) => setSeoTitle(e.target.value)}
+                maxLength={120}
                 placeholder="Meta Title"
                 className="w-full h-9 px-3 rounded-lg border border-[#E5E7EB] bg-white text-xs text-[#111827] focus:outline-none focus:border-[#635BFF]"
               />
@@ -531,6 +649,7 @@ export function ContentStudioPage() {
                 aria-label="SEO Meta Description"
                 value={seoDescription}
                 onChange={(e) => setSeoDescription(e.target.value)}
+                maxLength={300}
                 placeholder="Meta Description"
                 className="w-full p-2.5 rounded-lg border border-[#E5E7EB] bg-white text-xs text-[#475569] focus:outline-none focus:border-[#635BFF]"
               />
@@ -547,12 +666,38 @@ export function ContentStudioPage() {
                   rows={16}
                   value={editorBody}
                   onChange={(e) => setEditorBody(e.target.value)}
+                  placeholder="Fill in the brief on the left and click Generate Content. The draft appears here for you to edit."
                   className="w-full p-4 rounded-lg border border-[#E5E7EB] text-sm text-[#111827] leading-relaxed font-sans focus:outline-none focus:border-[#635BFF]"
                 />
               </div>
             ) : (
               <div className="p-5 rounded-lg border border-[#E5E7EB] bg-white min-h-[380px] max-h-[500px] overflow-y-auto">
                 {renderPreview(editorBody)}
+              </div>
+            )}
+
+            {currentDraft && (
+              <div className="p-4 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB]">
+                <p className="text-xs font-semibold text-[#111827] mb-2">Sources used</p>
+                {currentDraft.sources && currentDraft.sources.length > 0 ? (
+                  <ul className="space-y-2">
+                    {currentDraft.sources.map((source, i) => (
+                      <li key={`${source.fileName}-${source.chunkIndex}-${i}`}>
+                        <p className="text-xs font-medium text-[#111827]">
+                          {source.fileName}{' '}
+                          <span className="font-normal text-[#64748B]">
+                            · part {source.chunkIndex + 1} · {Math.round(source.score * 100)}% match
+                          </span>
+                        </p>
+                        <p className="text-[11px] text-[#64748B] leading-snug line-clamp-2">{source.excerpt}</p>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-xs text-[#64748B]">
+                    No Knowledge Base documents were used. This draft is based on the client profile only.
+                  </p>
+                )}
               </div>
             )}
           </div>
@@ -562,17 +707,18 @@ export function ContentStudioPage() {
             <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
-                onClick={handleSaveDraft}
-                className="h-9 px-3.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#111827] inline-flex items-center gap-1.5 whitespace-nowrap"
+                disabled={isSaving}
+                onClick={() => void handleSaveDraft()}
+                className="h-9 px-3.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] disabled:opacity-60 text-xs font-semibold text-[#111827] inline-flex items-center gap-1.5 whitespace-nowrap"
               >
-                <Save className="h-3.5 w-3.5" />
-                <span>Save Draft</span>
+                {isSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                <span>{isSaving ? 'Saving...' : 'Save Draft'}</span>
               </button>
               <button
                 type="button"
-                disabled={isGenerating}
-                onClick={() => runGeneration()}
-                className="h-9 px-3.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#111827] inline-flex items-center gap-1.5 whitespace-nowrap"
+                disabled={isGenerating || !selectedClient}
+                onClick={() => void runGeneration()}
+                className="h-9 px-3.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] disabled:opacity-60 text-xs font-semibold text-[#111827] inline-flex items-center gap-1.5 whitespace-nowrap"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${isGenerating ? 'animate-spin' : ''}`} />
                 <span>Regenerate</span>
@@ -590,7 +736,8 @@ export function ContentStudioPage() {
             <button
               type="button"
               onClick={handleSendForApproval}
-              className="h-9 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+              disabled={!editorBody.trim()}
+              className="h-9 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <Send className="h-3.5 w-3.5" />
               <span>Send for Approval</span>

@@ -138,4 +138,50 @@ CREATE INDEX IF NOT EXISTS "DocumentChunk_agency_client_idx"
   ON "DocumentChunk" ("agencyId", "clientId");
 
 CREATE INDEX IF NOT EXISTS "DocumentChunk_embedding_idx"
-  ON "DocumentChunk" USING hnsw (embedding vector_cosine_ops);
+  ON "DocumentChunk" USING hnsw (embedding vector_cosine_ops);  
+
+
+-- ===== Step 5B: Content drafts =====
+CREATE TABLE IF NOT EXISTS "ContentDraft" (
+  id                TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId"        TEXT NOT NULL,
+  "clientId"        TEXT NOT NULL,
+  "createdByUserId" TEXT NOT NULL,
+  title             VARCHAR(200) NOT NULL,
+  "contentType"     VARCHAR(30) NOT NULL DEFAULT 'OTHER'
+                    CHECK ("contentType" IN ('BLOG_POST','SOCIAL_POST','EMAIL','AD_COPY','SEO_BRIEF','OTHER')),
+  prompt            TEXT NOT NULL,
+  body              TEXT NOT NULL CHECK (char_length(body) <= 100000),
+  status            VARCHAR(30) NOT NULL DEFAULT 'DRAFT'
+                    CHECK (status IN ('DRAFT','PENDING_APPROVAL','APPROVED','REJECTED','ARCHIVED')),
+  sources           JSONB NOT NULL DEFAULT '[]'::jsonb,
+  model             VARCHAR(80),
+  "inputTokens"     INTEGER,
+  "outputTokens"    INTEGER,
+  version           INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1),
+  "createdAt"       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "updatedAt"       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "archivedAt"      TIMESTAMPTZ,
+  UNIQUE (id, "agencyId"),
+  FOREIGN KEY ("clientId", "agencyId") REFERENCES "Client" (id, "agencyId"),
+  FOREIGN KEY ("agencyId", "createdByUserId") REFERENCES "AgencyMember" ("agencyId", "userId")
+);
+
+CREATE INDEX IF NOT EXISTS "ContentDraft_agency_client_idx"
+  ON "ContentDraft" ("agencyId", "clientId", "createdAt" DESC);
+
+CREATE INDEX IF NOT EXISTS "ContentDraft_agency_status_idx"
+  ON "ContentDraft" ("agencyId", status);
+
+-- ===== Step 5E: studio ke liye ContentDraft =====
+ALTER TABLE "ContentDraft" ADD COLUMN IF NOT EXISTS meta JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+ALTER TABLE "ContentDraft" DROP CONSTRAINT IF EXISTS "ContentDraft_contentType_check";
+ALTER TABLE "ContentDraft" ADD CONSTRAINT "ContentDraft_contentType_check" CHECK ("contentType" IN (
+  'BLOG_POST','BLOG_OUTLINE','META_TAGS','SOCIAL_POST','WEBSITE_COPY','PRODUCT_DESCRIPTION',
+  'CONTENT_BRIEF','EMAIL','AD_COPY','SEO_BRIEF','OTHER'
+));
+
+
+
+

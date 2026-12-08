@@ -5,6 +5,7 @@ import { membersRouter } from '../members/members.routes.js';
 import { create, get, update } from './agencies.controller.js';
 import { clientsRouter } from '../clients/clients.routes.js';
 import { documentsRouter } from '../documents/documents.routes.js';
+import { contentRouter } from '../content/content.routes.js';
 export const agenciesRouter = Router();
 agenciesRouter.use(requireAuth);
 agenciesRouter.post('/', create);
@@ -13,3 +14,4 @@ agenciesRouter.patch('/:agencyId', requireMember, requireRole('OWNER', 'ADMIN'),
 agenciesRouter.use('/:agencyId/members', requireMember, membersRouter);
 agenciesRouter.use('/:agencyId/clients', requireMember, clientsRouter);
 agenciesRouter.use('/:agencyId/documents', requireMember, documentsRouter);
+agenciesRouter.use('/:agencyId/content', requireMember, contentRouter);
