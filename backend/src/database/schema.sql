@@ -113,3 +113,29 @@ CREATE TABLE IF NOT EXISTS "Document" (
 
 CREATE INDEX IF NOT EXISTS "Document_agency_client_status_idx" ON "Document" ("agencyId", "clientId", status);
 CREATE INDEX IF NOT EXISTS "Document_client_createdAt_idx" ON "Document" ("clientId", "createdAt");
+
+
+-- ===== Step 4C: Document chunks + pgvector =====
+CREATE EXTENSION IF NOT EXISTS vector;
+
+CREATE TABLE IF NOT EXISTS "DocumentChunk" (
+  id               TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId"       TEXT NOT NULL,
+  "clientId"       TEXT NOT NULL,
+  "documentId"     TEXT NOT NULL,
+  "chunkIndex"     INTEGER NOT NULL CHECK ("chunkIndex" >= 0),
+  content          TEXT NOT NULL,
+  "tokenCount"     INTEGER,
+  embedding        vector(768),
+  "embeddingModel" VARCHAR(80),
+  "createdAt"      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE ("documentId", "chunkIndex"),
+  FOREIGN KEY ("documentId", "clientId", "agencyId")
+    REFERENCES "Document" (id, "clientId", "agencyId") ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS "DocumentChunk_agency_client_idx"
+  ON "DocumentChunk" ("agencyId", "clientId");
+
+CREATE INDEX IF NOT EXISTS "DocumentChunk_embedding_idx"
+  ON "DocumentChunk" USING hnsw (embedding vector_cosine_ops);

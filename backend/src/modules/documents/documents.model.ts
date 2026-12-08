@@ -6,6 +6,7 @@ export interface DocumentRecord {
   id: string; clientId: string; fileName: string; mimeType: string; fileSizeBytes: number;
   category: string | null; status: DocumentStatus; pageCount: number | null;
   createdAt: Date; lastIndexedAt: Date | null;
+  errorMessage: string | null; chunkCount: number;
 }
 export interface DocumentWithKey extends DocumentRecord { storageKey: string }
 
@@ -16,7 +17,8 @@ export interface NewDocument {
 
 // storageKey bahar nahi bhejte, isliye public list alag hai
 const PUBLIC = `id, "clientId", "fileName", "mimeType", "fileSizeBytes"::integer AS "fileSizeBytes",
-  category, status, "pageCount", "createdAt", "lastIndexedAt"`;
+  category, status, "pageCount", "createdAt", "lastIndexedAt", "errorMessage",
+  (SELECT count(*)::integer FROM "DocumentChunk" ch WHERE ch."documentId" = "Document".id) AS "chunkCount"`;
 
 export async function listDocuments(agencyId: string, clientId: string | null): Promise<DocumentRecord[]> {
   const { rows } = await pool.query<DocumentRecord>(

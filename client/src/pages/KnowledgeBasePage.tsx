@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Upload,
@@ -19,11 +19,11 @@ import { Dropdown } from '../components/ui/Dropdown';
 import { EmptyState } from '../components/ui/EmptyState';
 import { UploadDocumentModal } from '../components/knowledge-base/UploadDocumentModal';
 import { DocumentDetailDrawer } from '../components/knowledge-base/DocumentDetailDrawer';
-import { downloadDocumentApi } from '../utils/documentsApi';
+import { downloadDocumentApi, reindexDocumentApi } from '../utils/documentsApi';
 
 export function KnowledgeBasePage() {
   const navigate = useNavigate();
-  const { documents, clients, getClientById, deleteDocument } = useApp();
+  const { documents, clients, getClientById, deleteDocument, loadDocuments } = useApp();
   const { addToast } = useToast();
 
   const [search, setSearch] = useState('');
@@ -34,6 +34,16 @@ export function KnowledgeBasePage() {
   const [selectedDocId, setSelectedDocId] = useState<string | null>(documents[0]?.id ?? null);
   const [dragActive, setDragActive] = useState(false);
   const [droppedFile, setDroppedFile] = useState<File | null>(null);
+
+  // Refresh while documents are still waiting for indexing.
+  const hasPending = documents.some((d) => d.status === 'uploaded' || d.status === 'processing');
+  useEffect(() => {
+    if (!hasPending) return;
+    const timer = window.setInterval(() => {
+      void loadDocuments().catch(() => undefined);
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [hasPending, loadDocuments]);
 
   const filteredDocs = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -76,6 +86,25 @@ export function KnowledgeBasePage() {
         variant: 'error',
       })
     );
+  };
+
+  const handleReindex = (doc: KnowledgeDocument) => {
+    reindexDocumentApi(doc.id)
+      .then(() => {
+        addToast({
+          title: 'Indexing started',
+          description: `${doc.name} is being processed.`,
+          variant: 'success',
+        });
+        return loadDocuments();
+      })
+      .catch((error: unknown) =>
+        addToast({
+          title: 'Could not start indexing',
+          description: error instanceof Error ? error.message : 'Please try again.',
+          variant: 'error',
+        })
+      );
   };
 
   const fileIcon = (type: DocumentType) => {
@@ -324,6 +353,7 @@ export function KnowledgeBasePage() {
               onClose={() => setSelectedDocId(null)}
               onUseInStudio={() => navigate('/content-studio')}
               onDownload={handleDownload}
+              onReindex={handleReindex}
               onDelete={(id) => {
                 const name = selectedDoc.name;
                 void deleteDocument(id)

@@ -4,8 +4,11 @@ import path from 'node:path';
 import multer from 'multer';
 import { z } from 'zod';
 import { env } from '../../config/env.js';
+import { EmbeddingError, embedQuery } from '../../integrations/gemini/embeddings.js';
 import { readFileStream, removeFile, saveFile, STORAGE_PROVIDER } from '../../integrations/storage/local.storage.js';
 import { beginDeleteDocument, createDocument, finishDeleteDocument, findDocument, listDocuments } from './documents.model.js';
+import { enqueueIndexing } from './documents.indexer.js';
+import { deleteChunksForDocument, searchChunks } from './documents.indexing.model.js';
 
 const MAX_BYTES = env.MAX_UPLOAD_MB * 1024 * 1024;
 
@@ -95,6 +98,7 @@ export async function upload(req: Request, res: Response, next: NextFunction) {
       await removeFile(storageKey).catch(() => undefined);
       return notFound(res, 'Client');
     }
+    enqueueIndexing(agencyId, document.id);
     return res.status(201).json({ data: { document } });
   } catch (error) { return next(error); }
 }
@@ -119,8 +123,42 @@ export async function remove(req: Request, res: Response, next: NextFunction) {
     const documentId = String(req.params.documentId);
     const storageKey = await beginDeleteDocument(agencyId, documentId);
     if (!storageKey) return notFound(res);
+    await deleteChunksForDocument(agencyId, documentId);
     await removeFile(storageKey);
     await finishDeleteDocument(agencyId, documentId);
     return res.json({ data: { message: 'Document deleted.' } });
   } catch (error) { return next(error); }
+}
+
+export async function reindex(req: Request, res: Response, next: NextFunction) {
+  try {
+    const document = await findDocument(req.agencyId!, String(req.params.documentId));
+    if (!document) return notFound(res);
+    enqueueIndexing(req.agencyId!, document.id);
+    return res.status(202).json({ data: { message: 'Indexing started.' } });
+  } catch (error) { return next(error); }
+}
+
+const searchSchema = z.object({
+  query: z.string().trim().min(2).max(500),
+  clientId: z.string().trim().min(1).max(64).optional(),
+  limit: z.number().int().min(1).max(10).optional(),
+});
+
+export async function search(req: Request, res: Response, next: NextFunction) {
+  try {
+  const parsed = searchSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: { message: 'Please enter a question (2 to 500 characters).' } });
+  }
+  const { query, clientId, limit } = parsed.data;
+  const vector = await embedQuery(query);
+  const results = await searchChunks(req.agencyId!, clientId ?? null, vector, limit ?? 5);
+  return res.json({ data: { results } });
+  } catch (error) {
+  if (error instanceof EmbeddingError) {
+    return res.status(503).json({ error: { message: 'Search is temporarily unavailable.' } });
+  }
+  return next(error);
+  }
 }

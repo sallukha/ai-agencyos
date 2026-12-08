@@ -69,6 +69,7 @@ export interface KnowledgeDocument {
   lastUpdated: string;
   extractedPreview: string;
   category: string;
+  errorMessage?: string;
 }
 
 export type ContentType =

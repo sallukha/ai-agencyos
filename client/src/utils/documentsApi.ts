@@ -5,6 +5,7 @@ import type { DocumentStatus, DocumentType, KnowledgeDocument } from '../types';
 type ApiDocument = {
   id: string; clientId: string; fileName: string; mimeType: string; fileSizeBytes: number;
   category: string | null; status: string; createdAt: string;
+  errorMessage: string | null; chunkCount: number;
 };
 
 const STATUS: Record<string, DocumentStatus> = {
@@ -32,10 +33,11 @@ function toDocument(d: ApiDocument): KnowledgeDocument {
     size: formatSize(d.fileSizeBytes),
     uploadDate: date,
     status: STATUS[d.status] ?? 'failed',
-    chunks: 0,
+    chunks: d.chunkCount ?? 0,
     lastUpdated: date,
     extractedPreview: '',
     category: d.category ?? 'Uncategorized',
+    errorMessage: d.errorMessage ?? undefined,
   };
 }
 
@@ -76,4 +78,8 @@ export async function downloadDocumentApi(documentId: string, fileName: string):
   link.download = fileName;
   link.click();
   URL.revokeObjectURL(url);
+}
+
+export async function reindexDocumentApi(documentId: string): Promise<void> {
+  await apiRequest(`${await base()}/${documentId}/reindex`, 'POST');
 }

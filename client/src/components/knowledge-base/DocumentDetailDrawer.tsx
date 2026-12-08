@@ -1,4 +1,4 @@
-import { X, FileText, Trash2, FilePenLine, Layers, Download } from 'lucide-react';
+import { X, FileText, Trash2, FilePenLine, Layers, Download, RefreshCw } from 'lucide-react';
 import { KnowledgeDocument } from '../../types';
 import { StatusBadge } from '../ui/StatusBadge';
 
@@ -8,6 +8,7 @@ interface DocumentDetailDrawerProps {
   onClose: () => void;
   onDelete: (id: string) => void;
   onDownload: (doc: KnowledgeDocument) => void;
+  onReindex: (doc: KnowledgeDocument) => void;
   onUseInStudio: () => void;
 }
 
@@ -17,6 +18,7 @@ export function DocumentDetailDrawer({
   onClose,
   onDelete,
   onDownload,
+  onReindex,
   onUseInStudio,
 }: DocumentDetailDrawerProps) {
   if (!doc) return null;
@@ -73,11 +75,21 @@ export function DocumentDetailDrawer({
           </div>
         </dl>
 
+        {doc.status === 'failed' && doc.errorMessage && (
+          <div className="mt-3 p-3 rounded-lg bg-red-50 border border-red-100 text-xs text-[#B91C1C] leading-relaxed">
+            {doc.errorMessage}
+          </div>
+        )}
+
         <div className="mt-4 pt-4 border-t border-[#E5E7EB]">
           <h4 className="text-xs font-semibold text-[#111827] mb-2">Extracted Text Preview</h4>
           <div className="p-3.5 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] text-xs text-[#334155] leading-relaxed max-h-60 overflow-y-auto">
             {doc.extractedPreview ||
-              'Text preview is not available yet. It will appear once document processing is enabled.'}
+              (doc.status === 'indexed'
+                ? 'This document is indexed and searchable. Text preview is coming soon.'
+                : doc.status === 'failed'
+                  ? 'No text could be extracted from this file.'
+                  : 'Processing. The document will be searchable shortly.')}
           </div>
         </div>
       </div>
@@ -98,6 +110,16 @@ export function DocumentDetailDrawer({
           className="h-9 w-9 rounded-lg border border-[#E5E7EB] hover:bg-[#F8FAFC] text-[#64748B] hover:text-[#111827] flex items-center justify-center transition-colors shrink-0"
         >
           <Download className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => onReindex(doc)}
+          disabled={doc.status === 'processing'}
+          aria-label="Reindex document"
+          title="Reindex"
+          className="h-9 w-9 rounded-lg border border-[#E5E7EB] hover:bg-[#F8FAFC] text-[#64748B] hover:text-[#111827] flex items-center justify-center transition-colors shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          <RefreshCw className="h-4 w-4" />
         </button>
         <button
           type="button"
