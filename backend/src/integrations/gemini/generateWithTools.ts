@@ -118,6 +118,7 @@ export async function generateStep(options: {
   temperature?: number;
   maxOutputTokens?: number;
   model?: string;
+  signal?: AbortSignal;
 }): Promise<StepResult> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new AgentModelError('NOT_CONFIGURED', 'GEMINI_API_KEY is not set.');
@@ -144,7 +145,9 @@ export async function generateStep(options: {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: options.signal
+          ? AbortSignal.any([AbortSignal.timeout(TIMEOUT_MS), options.signal])
+          : AbortSignal.timeout(TIMEOUT_MS),
       });
       if (res.ok) {
         json = (await res.json()) as GeminiResponse;
@@ -155,6 +158,7 @@ export async function generateStep(options: {
       if (res.status !== 429 && res.status < 500) throw new AgentModelError('API_FAILED', lastError);
     } catch (error) {
       if (error instanceof AgentModelError) throw error;
+      if (options.signal?.aborted) throw error;
       lastError = error instanceof Error ? error.message : 'Request failed';
     }
     if (attempt < MAX_ATTEMPTS - 1) await sleep(1000 * 2 ** attempt);
