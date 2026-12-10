@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -9,35 +9,63 @@ import {
   Play,
   Building2,
   CheckSquare,
-  Clock,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
 import { Avatar } from '../components/ui/Avatar';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { EmptyState } from '../components/ui/EmptyState';
-import { getAgentIcon } from '../components/agents/AgentCard';
+import { fetchDrafts } from '../utils/contentApi';
+import { fetchApprovals } from '../utils/approvalsApi';
+import { fetchAgents, fetchRuns, formatRunDate, type AgentRunItem } from '../utils/agentsApi';
+import type { ApprovalItem, GeneratedContentItem } from '../types';
 
-type ClientTab = 'overview' | 'knowledge' | 'content' | 'tasks' | 'activity';
+type ClientTab = 'overview' | 'knowledge' | 'content' | 'runs';
+
+const RUN_LABEL: Record<string, string> = {
+  QUEUED: 'Queued',
+  RUNNING: 'Running',
+  SUCCEEDED: 'Succeeded',
+  FAILED: 'Failed',
+  CANCELLED: 'Cancelled',
+};
 
 export function ClientDetailPage() {
   const { clientId } = useParams<{ clientId: string }>();
   const navigate = useNavigate();
-  const {
-    getClientById,
-    documents,
-    approvals,
-    drafts,
-    agents,
-    activities,
-    runAgent,
-    updateClientStatus,
-    deleteClient,
-  } = useApp();
+  const { getClientById, documents, updateClientStatus, deleteClient } = useApp();
   const { addToast } = useToast();
 
   const [activeTab, setActiveTab] = useState<ClientTab>('overview');
+  const [drafts, setDrafts] = useState<GeneratedContentItem[]>([]);
+  const [approvals, setApprovals] = useState<ApprovalItem[]>([]);
+  const [runs, setRuns] = useState<AgentRunItem[]>([]);
+  const [agentNames, setAgentNames] = useState<Record<string, string>>({});
+  const [loadError, setLoadError] = useState('');
+
   const client = clientId ? getClientById(clientId) : undefined;
+
+  useEffect(() => {
+    if (!clientId) return;
+    let cancelled = false;
+    setLoadError('');
+    Promise.all([fetchDrafts(clientId), fetchApprovals(), fetchRuns(), fetchAgents()])
+      .then(([draftItems, approvalItems, runItems, agentItems]) => {
+        if (cancelled) return;
+        setDrafts(draftItems);
+        setApprovals(approvalItems.filter((a) => a.clientId === clientId));
+        setRuns(runItems.filter((r) => r.clientId === clientId));
+        setAgentNames(Object.fromEntries(agentItems.map((a) => [a.id, a.name])));
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setLoadError(error instanceof Error ? error.message : 'Could not load client activity.');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [clientId]);
 
   if (!client) {
     return (
@@ -52,22 +80,29 @@ export function ClientDetailPage() {
   }
 
   const clientDocs = documents.filter((d) => d.clientId === client.id);
-  const clientApprovals = approvals.filter((a) => a.clientId === client.id);
-  const clientDrafts = drafts.filter((d) => d.clientId === client.id);
-  const clientAgents = agents.filter((a) => a.clientId === client.id || a.clientId === 'all');
-  const clientActivities = activities.filter((a) => a.clientId === client.id);
+  const approvalDraftIds = new Set(approvals.map((a) => a.draftId));
+  const looseDrafts = drafts.filter((d) => !approvalDraftIds.has(d.id));
+  const pendingApprovals = approvals.filter((a) => a.status === 'pending').length;
+  const studioLink = (draftId: string) =>
+    `/content-studio?client=${encodeURIComponent(client.id)}&draft=${encodeURIComponent(draftId)}`;
 
   const tabs: Array<{ id: ClientTab; label: string; count?: number }> = [
     { id: 'overview', label: 'Overview' },
     { id: 'knowledge', label: 'Knowledge Base', count: clientDocs.length },
-    { id: 'content', label: 'Content', count: clientApprovals.length + clientDrafts.length },
-    { id: 'tasks', label: 'AI Tasks', count: clientAgents.length },
-    { id: 'activity', label: 'Activity', count: clientActivities.length },
+    { id: 'content', label: 'Content', count: approvals.length + looseDrafts.length },
+    { id: 'runs', label: 'AI Runs', count: runs.length },
   ];
+
+  const meta = [client.industry, client.location, client.website?.replace(/^https?:\/\//, '')].filter(Boolean);
 
   return (
     <div className="space-y-6">
-      {/* Top Back & Client Header */}
+      {loadError && (
+        <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#B91C1C]">
+          {loadError}
+        </div>
+      )}
+
       <div className="space-y-4">
         <Link
           to="/clients"
@@ -89,14 +124,19 @@ export function ClientDetailPage() {
                   <StatusBadge status={client.status} />
                 </div>
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#64748B] mt-1.5">
-                  <span>{client.industry}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{client.location}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="inline-flex items-center gap-1 text-[#475569]">
-                    <Globe className="h-3.5 w-3.5 text-[#94A3B8]" />
-                    {client.website.replace(/^https?:\/\//, '')}
-                  </span>
+                  {meta.map((item, index) => (
+                    <span key={`${item}-${index}`} className="inline-flex items-center gap-2.5">
+                      {index > 0 && <span aria-hidden="true">·</span>}
+                      {index === meta.length - 1 && client.website ? (
+                        <span className="inline-flex items-center gap-1 text-[#475569]">
+                          <Globe className="h-3.5 w-3.5 text-[#94A3B8]" />
+                          {item}
+                        </span>
+                      ) : (
+                        <span>{item}</span>
+                      )}
+                    </span>
+                  ))}
                 </div>
               </div>
             </div>
@@ -157,7 +197,7 @@ export function ClientDetailPage() {
 
               <button
                 type="button"
-                onClick={() => navigate('/content-studio')}
+                onClick={() => navigate(`/content-studio?client=${encodeURIComponent(client.id)}`)}
                 className="h-9 px-3.5 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
               >
                 <FilePenLine className="h-3.5 w-3.5" />
@@ -166,17 +206,17 @@ export function ClientDetailPage() {
             </div>
           </div>
 
-          {/* Workspace Tabs */}
           <div className="mt-6 pt-1 border-t border-[#E5E7EB] flex items-center gap-1 overflow-x-auto">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-3.5 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 ${activeTab === tab.id
+                className={`px-3.5 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 ${
+                  activeTab === tab.id
                     ? 'border-[#635BFF] text-[#635BFF]'
                     : 'border-transparent text-[#64748B] hover:text-[#111827]'
-                  }`}
+                }`}
               >
                 <span>{tab.label}</span>
                 {tab.count !== undefined && (
@@ -188,7 +228,6 @@ export function ClientDetailPage() {
         </div>
       </div>
 
-      {/* Tab Content */}
       {activeTab === 'overview' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 bg-white rounded-xl border border-[#E5E7EB] p-6 space-y-5">
@@ -213,32 +252,18 @@ export function ClientDetailPage() {
           <div className="bg-white rounded-xl border border-[#E5E7EB] p-6 space-y-4">
             <h2 className="text-sm font-semibold text-[#111827]">Account Summary</h2>
             <dl className="divide-y divide-[#F1F5F9] text-sm">
-              <div className="py-2.5 flex items-center justify-between gap-2">
-                <dt className="text-[#64748B]">Account Lead</dt>
-                <dd className="font-medium text-[#111827]">{client.accountLead || '—'}</dd>
-              </div>
-              <div className="py-2.5 flex items-center justify-between gap-2">
-                <dt className="text-[#64748B]">Monthly Retainer</dt>
-                <dd className="font-mono font-semibold text-[#111827] tabular-nums">
-                  {client.monthlyRetainer || '—'}
-                </dd>
-              </div>
-              <div className="py-2.5 flex items-center justify-between gap-2">
-                <dt className="text-[#64748B]">Active Projects</dt>
-                <dd className="font-mono font-semibold text-[#111827] tabular-nums">
-                  {client.activeProjects}
-                </dd>
-              </div>
-              <div className="py-2.5 flex items-center justify-between gap-2">
-                <dt className="text-[#64748B]">Indexed Docs</dt>
-                <dd className="font-mono font-semibold text-[#111827] tabular-nums">
-                  {clientDocs.length}
-                </dd>
-              </div>
-              <div className="py-2.5 flex items-center justify-between gap-2">
-                <dt className="text-[#64748B]">Last Activity</dt>
-                <dd className="text-xs text-[#64748B]">{client.lastActivity}</dd>
-              </div>
+              {[
+                ['Documents', clientDocs.length],
+                ['Drafts in Studio', looseDrafts.length],
+                ['Approvals', approvals.length],
+                ['Pending approvals', pendingApprovals],
+                ['Agent runs', runs.length],
+              ].map(([label, value]) => (
+                <div key={label} className="py-2.5 flex items-center justify-between gap-2">
+                  <dt className="text-[#64748B]">{label}</dt>
+                  <dd className="font-mono font-semibold text-[#111827] tabular-nums">{value}</dd>
+                </div>
+              ))}
             </dl>
           </div>
         </div>
@@ -279,17 +304,17 @@ export function ClientDetailPage() {
 
       {activeTab === 'content' && (
         <div className="space-y-4">
-          {clientApprovals.length === 0 && clientDrafts.length === 0 ? (
+          {approvals.length === 0 && looseDrafts.length === 0 ? (
             <EmptyState
               icon={<CheckSquare className="h-5 w-5" />}
               title="No content assets yet"
               description={`Create an SEO blog, caption pack, or brief for ${client.name} inside AI Content Studio.`}
               actionLabel="Open Content Studio"
-              onAction={() => navigate('/content-studio')}
+              onAction={() => navigate(`/content-studio?client=${encodeURIComponent(client.id)}`)}
             />
           ) : (
             <div className="bg-white rounded-xl border border-[#E5E7EB] divide-y divide-[#F1F5F9]">
-              {clientApprovals.map((item) => (
+              {approvals.map((item) => (
                 <div
                   key={item.id}
                   onClick={() => navigate('/approvals')}
@@ -304,10 +329,10 @@ export function ClientDetailPage() {
                   <StatusBadge status={item.status} />
                 </div>
               ))}
-              {clientDrafts.map((draft) => (
+              {looseDrafts.map((draft) => (
                 <div
                   key={draft.id}
-                  onClick={() => navigate('/content-studio')}
+                  onClick={() => navigate(studioLink(draft.id))}
                   className="p-5 hover:bg-[#F8FAFC] cursor-pointer transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
@@ -324,66 +349,48 @@ export function ClientDetailPage() {
         </div>
       )}
 
-      {activeTab === 'tasks' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {clientAgents.map((agent) => (
-            <div
-              key={agent.id}
-              className="bg-white rounded-xl border border-[#E5E7EB] p-5 flex items-start justify-between gap-4"
-            >
-              <div className="flex items-start gap-3 min-w-0">
-                <div className="h-9 w-9 rounded-lg bg-[#635BFF]/[0.08] text-[#635BFF] flex items-center justify-center shrink-0">
-                  {getAgentIcon(agent.iconKey)}
-                </div>
-                <div className="min-w-0">
-                  <h3 className="text-sm font-semibold text-[#111827]">{agent.name}</h3>
-                  <p className="text-xs text-[#64748B] mt-1 line-clamp-2">{agent.description}</p>
-                  <p className="text-xs text-[#64748B] mt-2 tabular-nums">
-                    {agent.category} · {agent.executions} runs · Last run {agent.lastExecuted}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  runAgent(agent.id, client.id);
-                  addToast({
-                    title: `${agent.name} executed`,
-                    description: `Completed run for ${client.name}.`,
-                    variant: 'success',
-                  });
-                }}
-                className="h-8 px-3 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-xs font-medium inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap"
-              >
-                <Play className="h-3 w-3" />
-                <span>Run</span>
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {activeTab === 'activity' && (
+      {activeTab === 'runs' && (
         <div className="space-y-4">
-          {clientActivities.length === 0 ? (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => navigate('/agents')}
+              className="h-9 px-3.5 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <Play className="h-3.5 w-3.5" />
+              <span>Run an agent</span>
+            </button>
+          </div>
+          {runs.length === 0 ? (
             <EmptyState
-              icon={<Clock className="h-5 w-5" />}
-              title="No recent activity logged"
-              description={`Run an AI agent or generate content for ${client.name} to populate this timeline.`}
-              actionLabel="Open Content Studio"
-              onAction={() => navigate('/content-studio')}
+              icon={<Play className="h-5 w-5" />}
+              title="No agent runs yet"
+              description={`Run an AI agent for ${client.name} and the result will show up here.`}
+              actionLabel="Go to AI Agents"
+              onAction={() => navigate('/agents')}
             />
           ) : (
             <div className="bg-white rounded-xl border border-[#E5E7EB] divide-y divide-[#F1F5F9]">
-              {clientActivities.map((act) => (
-                <div key={act.id} className="p-5 flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-sm font-semibold text-[#111827]">{act.title}</p>
-                    <p className="text-xs text-[#64748B] mt-1">{act.description}</p>
+              {runs.map((run) => (
+                <div key={run.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[#111827] truncate">
+                      {agentNames[run.agentId] ?? 'AI agent'}
+                    </p>
+                    <p className="text-xs text-[#64748B] mt-0.5 line-clamp-2">{run.task}</p>
+                    <p className="text-xs text-[#64748B] mt-1 tabular-nums">
+                      {RUN_LABEL[run.status] ?? run.status} · {formatRunDate(run.createdAt)}
+                    </p>
                   </div>
-                  <span className="text-xs text-[#64748B] whitespace-nowrap shrink-0 tabular-nums">
-                    {act.timestamp}
-                  </span>
+                  {run.status === 'SUCCEEDED' && run.draftId && (
+                    <button
+                      type="button"
+                      onClick={() => navigate(studioLink(run.draftId as string))}
+                      className="h-8 px-3 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#635BFF] whitespace-nowrap shrink-0"
+                    >
+                      Open draft
+                    </button>
+                  )}
                 </div>
               ))}
             </div>

@@ -47,18 +47,11 @@ const SECTIONS: Array<{
 export function SettingsPage() {
   const {
     settings,
-    teamMembers,
     updateSettings,
-    addTeamMember,
-    removeTeamMember,
-    resetDemoData,
   } = useApp();
   const { addToast } = useToast();
 
   const [activeSection, setActiveSection] = useState<SettingsSection>('workspace');
-  const [inviteName, setInviteName] = useState('');
-  const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteRole, setInviteRole] = useState<TeamMember['role']>('Content Strategist');
 
   const handleSaveToast = (sectionTitle: string) => {
     addToast({
@@ -66,23 +59,6 @@ export function SettingsPage() {
       description: 'Your preferences have been persisted to this workspace.',
       variant: 'success',
     });
-  };
-
-  const handleInvite = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!inviteName.trim() || !inviteEmail.trim()) return;
-    addTeamMember({
-      name: inviteName.trim(),
-      email: inviteEmail.trim(),
-      role: inviteRole,
-    });
-    addToast({
-      title: 'Team invite sent',
-      description: `${inviteName.trim()} invited as ${inviteRole}.`,
-      variant: 'success',
-    });
-    setInviteName('');
-    setInviteEmail('');
   };
 
   const renderToggle = (checked: boolean, onChange: () => void, label: string) => (
