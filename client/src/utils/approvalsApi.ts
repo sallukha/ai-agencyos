@@ -1,4 +1,4 @@
-import { apiRequest } from './api';
+﻿import { apiRequest } from './api';
 import { getActiveAgency } from './clientsApi';
 import { studioTypeFromApi } from './contentApi';
 import type { ApprovalItem, ApprovalStatus, ApprovalVersion } from '../types';
@@ -126,10 +126,10 @@ export async function cancelApprovalApi(approvalId: string, comment?: string): P
 
 type MeFull = {
   user: { id: string };
-  agencies: { id: string; name: string; role: string }[];
+  agencies: { id: string; name: string; role: string; tempRole?: string | null }[];
 };
 
-export async function fetchMyAccess(): Promise<{ userId: string; role: string }> {
+export async function fetchMyAccess(): Promise<{ userId: string; role: string; tempRole: string | null; roles: string[] }> {
   const me = await apiRequest<MeFull>('/me');
   let activeId: string | null = null;
   try {
@@ -138,5 +138,13 @@ export async function fetchMyAccess(): Promise<{ userId: string; role: string }>
     activeId = null;
   }
   const agency = me.agencies.find((item) => item.id === activeId) ?? me.agencies[0];
-  return { userId: me.user.id, role: agency?.role ?? 'VIEWER' };
+  const role = agency?.role ?? 'VIEWER';
+  const tempRole = agency?.tempRole ?? null;
+  return {
+    userId: me.user.id,
+    role,
+    tempRole,
+    // Permissions are the union of the normal role and any active temporary role.
+    roles: tempRole ? [role, tempRole] : [role],
+  };
 }

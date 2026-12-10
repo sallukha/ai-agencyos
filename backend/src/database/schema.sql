@@ -331,3 +331,23 @@ CREATE TABLE IF NOT EXISTS "AgentRunStep" (
 
 CREATE INDEX IF NOT EXISTS "AgentRunStep_run_idx"
   ON "AgentRunStep" ("agencyId", "runId", "stepIndex");
+-- ===== Step 9: temporary role grants =====
+ALTER TABLE "AgencyMember" ADD COLUMN IF NOT EXISTS "tempRole" TEXT
+  CHECK ("tempRole" IN ('ADMIN','EDITOR','APPROVER','VIEWER'));
+ALTER TABLE "AgencyMember" ADD COLUMN IF NOT EXISTS "tempRoleExpiresAt" TIMESTAMPTZ;
+ALTER TABLE "AgencyMember" ADD COLUMN IF NOT EXISTS "tempRoleGrantedByUserId" TEXT;
+ALTER TABLE "AgencyMember" ADD COLUMN IF NOT EXISTS "tempRoleGrantedAt" TIMESTAMPTZ;
+
+CREATE TABLE IF NOT EXISTS "MemberRoleGrant" (
+  id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId" TEXT NOT NULL REFERENCES "Agency" (id),
+  "userId" TEXT NOT NULL REFERENCES "User" (id),
+  "grantedByUserId" TEXT NOT NULL REFERENCES "User" (id),
+  role TEXT NOT NULL CHECK (role IN ('ADMIN','EDITOR','APPROVER','VIEWER')),
+  action TEXT NOT NULL CHECK (action IN ('GRANTED','REVOKED')),
+  "expiresAt" TIMESTAMPTZ,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS "MemberRoleGrant_agency_user_idx"
+  ON "MemberRoleGrant" ("agencyId", "userId", "createdAt");

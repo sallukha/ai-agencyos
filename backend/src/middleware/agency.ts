@@ -8,6 +8,7 @@ declare global {
     interface Request {
       agencyId?: string;
       role?: AgencyRole;
+      tempRole?: AgencyRole;
     }
   }
 }
@@ -21,8 +22,11 @@ export async function requireMember(req: Request, res: Response, next: NextFunct
   }
 
   try {
-    const { rows } = await pool.query<{ role: AgencyRole }>(
-      `SELECT role FROM "AgencyMember"
+    const { rows } = await pool.query<{ role: AgencyRole; tempRole: AgencyRole | null }>(
+      `SELECT role,
+              CASE WHEN "tempRole" IS NOT NULL AND "tempRoleExpiresAt" > NOW()
+                   THEN "tempRole" END AS "tempRole"
+       FROM "AgencyMember"
        WHERE "agencyId" = $1 AND "userId" = $2 AND status = 'ACTIVE'
        LIMIT 1`,
       [agencyId, req.userId],
@@ -34,6 +38,7 @@ export async function requireMember(req: Request, res: Response, next: NextFunct
 
     req.agencyId = agencyId;
     req.role = membership.role;
+    req.tempRole = membership.tempRole ?? undefined;
     return next();
   } catch (error) {
     return next(error);
@@ -42,7 +47,10 @@ export async function requireMember(req: Request, res: Response, next: NextFunct
 
 export function requireRole(...allowedRoles: AgencyRole[]) {
   return (req: Request, res: Response, next: NextFunction) => {
-    if (!req.role || !allowedRoles.includes(req.role)) {
+    const held = [req.role, req.tempRole].filter(
+      (role): role is AgencyRole => role !== undefined,
+    );
+    if (!held.some((role) => allowedRoles.includes(role))) {
       return res.status(403).json({ error: { message: 'You do not have permission to perform this action.' } });
     }
     return next();

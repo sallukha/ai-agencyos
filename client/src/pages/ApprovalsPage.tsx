@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckSquare, ArrowUpRight, FilePenLine } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -34,7 +34,7 @@ export function ApprovalsPage() {
   const { addToast } = useToast();
 
   const [approvals, setApprovals] = useState<ApprovalItem[]>([]);
-  const [access, setAccess] = useState<{ userId: string; role: string } | null>(null);
+  const [access, setAccess] = useState<{ userId: string; role: string; roles: string[] } | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingDetailId, setLoadingDetailId] = useState<string | null>(null);
 
@@ -116,12 +116,13 @@ export function ApprovalsPage() {
     }
   };
 
-  const role = access?.role ?? '';
+  const roles = access?.roles ?? [];
+  const isOwner = roles.includes('OWNER');
   const isOwnSubmission = Boolean(selectedItem && access && selectedItem.submittedByUserId === access.userId);
   const isPending = selectedItem?.status === 'pending';
-  const roleCanReview = role === 'OWNER' || role === 'ADMIN' || role === 'APPROVER';
-  const canReview = Boolean(isPending && roleCanReview && (!isOwnSubmission || role === 'OWNER'));
-  const canCancel = Boolean(isPending && access && (isOwnSubmission || role === 'OWNER' || role === 'ADMIN'));
+  const roleCanReview = roles.some((r) => r === 'OWNER' || r === 'ADMIN' || r === 'APPROVER');
+  const canReview = Boolean(isPending && roleCanReview && (!isOwnSubmission || isOwner));
+  const canCancel = Boolean(isPending && access && (isOwnSubmission || isOwner || roles.includes('ADMIN')));
   const reviewHint = !roleCanReview
     ? 'Only owners, admins and approvers can review submissions.'
     : isOwnSubmission

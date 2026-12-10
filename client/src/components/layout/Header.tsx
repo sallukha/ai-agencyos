@@ -10,17 +10,12 @@ import {
   Plus,
   ChevronRight,
   Building2,
-  Bot,
   FileText,
-  GitBranch,
-  CheckSquare,
   Settings,
   CreditCard,
-  RotateCcw,
   User,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { useToast } from '../../context/ToastContext';
 import { Avatar } from '../ui/Avatar';
 import { cn } from '../../utils/helpers';
 
@@ -50,16 +45,7 @@ export function Header({
 }: HeaderProps) {
   const location = useLocation();
   const navigate = useNavigate();
-  const {
-    clients,
-    agents,
-    documents,
-    workflows,
-    approvals,
-    settings,
-    resetDemoData,
-  } = useApp();
-  const { addToast } = useToast();
+  const { clients, documents, settings } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -96,7 +82,7 @@ export function Header({
       label: string;
       sublabel: string;
       route: string;
-      type: 'client' | 'agent' | 'doc' | 'workflow' | 'approval';
+      type: 'client' | 'doc';
     }> = [];
 
     clients.forEach((c) => {
@@ -107,18 +93,6 @@ export function Header({
           sublabel: `Client · ${c.industry}`,
           route: `/clients/${c.id}`,
           type: 'client',
-        });
-      }
-    });
-
-    agents.forEach((a) => {
-      if (a.name.toLowerCase().includes(q) || a.category.toLowerCase().includes(q)) {
-        results.push({
-          id: a.id,
-          label: a.name,
-          sublabel: `AI Agent · ${a.category}`,
-          route: '/agents',
-          type: 'agent',
         });
       }
     });
@@ -135,46 +109,12 @@ export function Header({
       }
     });
 
-    workflows.forEach((w) => {
-      if (w.name.toLowerCase().includes(q)) {
-        results.push({
-          id: w.id,
-          label: w.name,
-          sublabel: `Workflow · ${w.steps.length} steps`,
-          route: '/workflows',
-          type: 'workflow',
-        });
-      }
-    });
-
-    approvals.forEach((ap) => {
-      if (ap.title.toLowerCase().includes(q)) {
-        results.push({
-          id: ap.id,
-          label: ap.title,
-          sublabel: `Approval · ${ap.contentType}`,
-          route: '/approvals',
-          type: 'approval',
-        });
-      }
-    });
-
     return results.slice(0, 8);
-  }, [agents, approvals, clients, documents, searchQuery, workflows]);
+  }, [clients, documents, searchQuery]);
 
-  const resultIcon = (type: string) => {
-    switch (type) {
-      case 'client':
-        return <Building2 className="h-4 w-4 text-[#635BFF]" />;
-      case 'agent':
-        return <Bot className="h-4 w-4 text-[#14B8A6]" />;
-      case 'doc':
-        return <FileText className="h-4 w-4 text-[#64748B]" />;
-      case 'workflow':
-        return <GitBranch className="h-4 w-4 text-[#635BFF]" />;
-      default:
-        return <CheckSquare className="h-4 w-4 text-[#D97706]" />;
-    }
+  const resultIcon = (type: 'client' | 'doc') => {
+    if (type === 'client') return <Building2 className="h-4 w-4 text-[#635BFF]" />;
+    return <FileText className="h-4 w-4 text-[#64748B]" />;
   };
 
   return (
@@ -380,24 +320,6 @@ export function Header({
               >
                 <Settings className="h-4 w-4 text-[#64748B]" />
                 <span>Workspace Settings</span>
-              </button>
-              
-              <div className="my-1 border-t border-[#E5E7EB]" />
-              <button
-                type="button"
-                onClick={() => {
-                  setProfileOpen(false);
-                  resetDemoData();
-                  addToast({
-                    title: 'Workspace reset',
-                    description: 'Sample clients, agents, and activity restored to defaults.',
-                    variant: 'info',
-                  });
-                }}
-                className="w-full px-4 py-2 text-left text-sm text-[#64748B] hover:text-[#111827] hover:bg-[#F8FAFC] flex items-center gap-2.5"
-              >
-                <RotateCcw className="h-4 w-4" />
-                <span>Reset Demo Data</span>
               </button>
             </div>
           )}

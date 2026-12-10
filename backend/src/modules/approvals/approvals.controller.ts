@@ -18,6 +18,12 @@ const listSchema = z.object({
 
 const notFound = (res: Response) => res.status(404).json({ error: { message: 'Approval not found.' } });
 
+function approvalCancellationRole(req: Request): string {
+  if (req.role === 'OWNER' || req.tempRole === 'OWNER') return 'OWNER';
+  if (req.role === 'ADMIN' || req.tempRole === 'ADMIN') return 'ADMIN';
+  return req.role!;
+}
+
 function isPostgresUniqueViolation(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === '23505';
 }
@@ -137,7 +143,7 @@ export async function cancel(req: Request, res: Response, next: NextFunction) {
     const result = await cancelApproval({
       agencyId: req.agencyId!,
       userId: req.userId!,
-      role: req.role!,
+      role: approvalCancellationRole(req),
       approvalId,
       comment: parsed.data.comment || null,
     });

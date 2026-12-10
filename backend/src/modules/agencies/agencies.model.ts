@@ -1,4 +1,4 @@
-import { pool } from '../../database/pool.js';
+﻿import { pool } from '../../database/pool.js';
 
 export interface Agency { id: string; name: string; website: string | null; timezone: string }
 const COLUMNS = 'id, name, website, timezone';
@@ -34,7 +34,12 @@ export async function updateAgency(agencyId: string, data: { name?: string; webs
 
 export async function findAgenciesForUser(userId: string) {
   const { rows } = await pool.query(
-    `SELECT a.id, a.name, m.role FROM "AgencyMember" m JOIN "Agency" a ON a.id = m."agencyId"
+    `SELECT a.id, a.name, m.role,
+            CASE WHEN m."tempRole" IS NOT NULL AND m."tempRoleExpiresAt" > NOW()
+                 THEN m."tempRole" END AS "tempRole",
+            CASE WHEN m."tempRole" IS NOT NULL AND m."tempRoleExpiresAt" > NOW()
+                 THEN m."tempRoleExpiresAt" END AS "tempRoleExpiresAt"
+     FROM "AgencyMember" m JOIN "Agency" a ON a.id = m."agencyId"
      WHERE m."userId" = $1 AND m.status = 'ACTIVE' AND a."archivedAt" IS NULL
      ORDER BY m."createdAt"`,
     [userId],

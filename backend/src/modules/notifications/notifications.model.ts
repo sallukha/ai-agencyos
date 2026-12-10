@@ -8,9 +8,9 @@ export interface NotificationRow {
   happenedAt: string;
 }
 
-export async function listNotifications(agencyId: string, userId: string, role: string) {
-  const canReview = ['OWNER', 'ADMIN', 'APPROVER'].includes(role);
-  const isOwner = role === 'OWNER';
+export async function listNotifications(agencyId: string, userId: string, roles: string[]) {
+  const canReview = roles.some((role) => ['OWNER', 'ADMIN', 'APPROVER'].includes(role));
+  const isOwner = roles.includes('OWNER');
 
   const res = await pool.query(
     `SELECT * FROM (

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Bot } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { AIAgent, AgentCategory } from '../types';
@@ -27,7 +27,7 @@ export function AgentsPage() {
   const { addToast } = useToast();
 
   const [agents, setAgents] = useState<AIAgent[]>([]);
-  const [role, setRole] = useState('');
+  const [roles, setRoles] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'paused'>('all');
@@ -36,8 +36,8 @@ export function AgentsPage() {
   const [detailAgent, setDetailAgent] = useState<AIAgent | null>(null);
   const [runView, setRunView] = useState<{ agent: AIAgent; runId: string | null } | null>(null);
 
-  const canManage = role === 'OWNER' || role === 'ADMIN';
-  const canRun = role === 'OWNER' || role === 'ADMIN' || role === 'EDITOR';
+  const canManage = roles.some((r) => r === 'OWNER' || r === 'ADMIN');
+  const canRun = roles.some((r) => r === 'OWNER' || r === 'ADMIN' || r === 'EDITOR');
 
   const reload = useCallback(
     () =>
@@ -53,7 +53,7 @@ export function AgentsPage() {
       .then(([items, me]) => {
         if (cancelled) return;
         setAgents(items);
-        setRole(me.role);
+        setRoles(me.roles);
       })
       .catch((error: unknown) => {
         if (!cancelled) addToast({ title: 'Could not load agents', description: errorText(error), variant: 'error' });
