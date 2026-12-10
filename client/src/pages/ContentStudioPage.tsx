@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Wand2,
   Save,
@@ -42,6 +42,7 @@ const errorText = (error: unknown) => (error instanceof Error ? error.message : 
 
 export function ContentStudioPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { clients } = useApp();
   const { addToast } = useToast();
 
@@ -127,6 +128,24 @@ export function ContentStudioPage() {
     if (draft.language) setLanguage(draft.language);
     if (draft.brandVoice) setBrandVoice(draft.brandVoice);
   };
+
+  // Agents page links include the client and draft to open in the editor.
+  const pendingClientId = searchParams.get('client');
+  const pendingDraftId = searchParams.get('draft');
+
+  useEffect(() => {
+    if (!pendingClientId || pendingClientId === selectedClientId) return;
+    if (!clients.some((c) => c.id === pendingClientId)) return;
+    handleClientChange(pendingClientId);
+  }, [pendingClientId, selectedClientId, clients]);
+
+  useEffect(() => {
+    if (!pendingDraftId) return;
+    const target = drafts.find((d) => d.id === pendingDraftId);
+    if (!target) return;
+    loadIntoEditor(target);
+    setSearchParams({}, { replace: true });
+  }, [drafts, pendingDraftId]);
 
   const runGeneration = async () => {
     if (!selectedClient || isGenerating) return;

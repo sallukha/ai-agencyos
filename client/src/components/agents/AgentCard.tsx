@@ -20,6 +20,8 @@ import { Dropdown } from '../ui/Dropdown';
 interface AgentCardProps {
   agent: AIAgent;
   clientName?: string;
+  canManage?: boolean;
+  canRun?: boolean;
   onViewDetails: (agent: AIAgent) => void;
   onRunAgent: (agent: AIAgent) => void;
   onToggleStatus: (agent: AIAgent) => void;
@@ -50,11 +52,21 @@ export function getAgentIcon(iconKey: AIAgent['iconKey']) {
 export function AgentCard({
   agent,
   clientName,
+  canManage = true,
+  canRun = true,
   onViewDetails,
   onRunAgent,
   onToggleStatus,
   onDelete,
 }: AgentCardProps) {
+  const paused = agent.status === 'paused';
+  const runDisabled = !canRun || paused;
+  const runHint = !canRun
+    ? 'Only owners, admins and editors can run agents'
+    : paused
+    ? 'This agent is paused'
+    : undefined;
+
   return (
     <div className="bg-white rounded-xl border border-[#E5E7EB] hover:border-[#CBD5E1] transition-colors p-5 flex flex-col justify-between">
       <div>
@@ -87,18 +99,22 @@ export function AgentCard({
                 icon: <Eye className="h-4 w-4" />,
                 onClick: () => onViewDetails(agent),
               },
-              {
-                label: agent.status === 'active' ? 'Pause Agent' : 'Activate Agent',
-                icon: agent.status === 'active' ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />,
-                onClick: () => onToggleStatus(agent),
-              },
-              {
-                label: 'Delete Agent',
-                icon: <Trash2 className="h-4 w-4" />,
-                onClick: () => onDelete(agent),
-                danger: true,
-                dividerBefore: true,
-              },
+              ...(canManage
+                ? [
+                    {
+                      label: paused ? 'Activate Agent' : 'Pause Agent',
+                      icon: paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />,
+                      onClick: () => onToggleStatus(agent),
+                    },
+                    {
+                      label: 'Archive Agent',
+                      icon: <Trash2 className="h-4 w-4" />,
+                      onClick: () => onDelete(agent),
+                      danger: true,
+                      dividerBefore: true,
+                    },
+                  ]
+                : []),
             ]}
           />
         </div>
@@ -115,7 +131,7 @@ export function AgentCard({
             </div>
           </div>
           <div>
-            <p className="text-[#64748B]">Executions</p>
+            <p className="text-[#64748B]">Recent Runs</p>
             <p className="mt-1 font-semibold text-[#111827] tabular-nums font-mono">
               {agent.executions}
             </p>
@@ -144,7 +160,9 @@ export function AgentCard({
         <button
           type="button"
           onClick={() => onRunAgent(agent)}
-          className="flex-1 h-9 px-3 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+          disabled={runDisabled}
+          title={runHint}
+          className="flex-1 h-9 px-3 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
         >
           <Play className="h-3.5 w-3.5" />
           <span>Run Agent</span>

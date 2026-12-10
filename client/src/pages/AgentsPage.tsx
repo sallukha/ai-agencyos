@@ -1,13 +1,15 @@
-import { useState, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Bot } from 'lucide-react';
-import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
 import { AIAgent, AgentCategory } from '../types';
+import { archiveAgentApi, fetchAgents, setAgentPausedApi } from '../utils/agentsApi';
+import { fetchMyAccess } from '../utils/approvalsApi';
 import { SearchInput } from '../components/ui/SearchInput';
 import { EmptyState } from '../components/ui/EmptyState';
 import { AgentCard } from '../components/agents/AgentCard';
 import { CreateAgentModal } from '../components/agents/CreateAgentModal';
 import { AgentDetailModal } from '../components/agents/AgentDetailModal';
+import { RunAgentModal } from '../components/agents/RunAgentModal';
 
 const CATEGORIES: Array<'All' | AgentCategory> = [
   'All',
@@ -19,15 +21,50 @@ const CATEGORIES: Array<'All' | AgentCategory> = [
   'Lead Gen',
 ];
 
+const errorText = (error: unknown) => (error instanceof Error ? error.message : 'Please try again.');
+
 export function AgentsPage() {
-  const { agents, getClientById, runAgent, toggleAgentStatus, deleteAgent } = useApp();
   const { addToast } = useToast();
 
+  const [agents, setAgents] = useState<AIAgent[]>([]);
+  const [role, setRole] = useState('');
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'paused'>('all');
   const [categoryFilter, setCategoryFilter] = useState<'All' | AgentCategory>('All');
   const [createOpen, setCreateOpen] = useState(false);
   const [detailAgent, setDetailAgent] = useState<AIAgent | null>(null);
+  const [runView, setRunView] = useState<{ agent: AIAgent; runId: string | null } | null>(null);
+
+  const canManage = role === 'OWNER' || role === 'ADMIN';
+  const canRun = role === 'OWNER' || role === 'ADMIN' || role === 'EDITOR';
+
+  const reload = useCallback(
+    () =>
+      fetchAgents()
+        .then(setAgents)
+        .catch(() => undefined),
+    [],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([fetchAgents(), fetchMyAccess()])
+      .then(([items, me]) => {
+        if (cancelled) return;
+        setAgents(items);
+        setRole(me.role);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) addToast({ title: 'Could not load agents', description: errorText(error), variant: 'error' });
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const filteredAgents = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -48,6 +85,33 @@ export function AgentsPage() {
 
   const activeCount = agents.filter((a) => a.status === 'active').length;
 
+  const handleToggle = async (agent: AIAgent) => {
+    try {
+      const updated = await setAgentPausedApi(agent.id, agent.status === 'active');
+      const merged: AIAgent = { ...updated, executions: agent.executions, lastExecuted: agent.lastExecuted };
+      setAgents((prev) => prev.map((a) => (a.id === agent.id ? merged : a)));
+      setDetailAgent((prev) => (prev && prev.id === agent.id ? merged : prev));
+      addToast({
+        title: `${agent.name} ${merged.status === 'paused' ? 'paused' : 'activated'}`,
+        variant: 'info',
+      });
+    } catch (error) {
+      addToast({ title: 'Could not update agent', description: errorText(error), variant: 'error' });
+    }
+  };
+
+  const handleArchive = async (agent: AIAgent) => {
+    if (!window.confirm(`Archive "${agent.name}"? Past runs and drafts stay available.`)) return;
+    try {
+      await archiveAgentApi(agent.id);
+      setAgents((prev) => prev.filter((a) => a.id !== agent.id));
+      setDetailAgent((prev) => (prev && prev.id === agent.id ? null : prev));
+      addToast({ title: `Archived ${agent.name}`, variant: 'warning' });
+    } catch (error) {
+      addToast({ title: 'Could not archive agent', description: errorText(error), variant: 'error' });
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -58,14 +122,16 @@ export function AgentsPage() {
             Create, manage and monitor your AI-powered marketing assistants.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setCreateOpen(true)}
-          className="h-10 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Create New Agent</span>
-        </button>
+        {canManage && (
+          <button
+            type="button"
+            onClick={() => setCreateOpen(true)}
+            className="h-10 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Create New Agent</span>
+          </button>
+        )}
       </div>
 
       {/* Filter Bar */}
@@ -122,85 +188,67 @@ export function AgentsPage() {
       </div>
 
       {/* Agent Cards Grid */}
-      {filteredAgents.length === 0 ? (
+      {loading ? (
+        <p className="text-sm text-[#64748B]">Loading agents...</p>
+      ) : filteredAgents.length === 0 ? (
         <EmptyState
           icon={<Bot className="h-5 w-5" />}
-          title="No AI agents match your filters"
-          description="Try clearing your search criteria or spin up a new specialized marketing assistant."
-          actionLabel="Create New Agent"
-          onAction={() => setCreateOpen(true)}
+          title={agents.length === 0 ? 'No AI agents yet' : 'No AI agents match your filters'}
+          description={
+            agents.length === 0
+              ? 'Create your first agent from a ready-made template and run it for any client.'
+              : 'Try clearing your search criteria or create a new assistant.'
+          }
+          actionLabel={canManage ? 'Create New Agent' : undefined}
+          onAction={canManage ? () => setCreateOpen(true) : undefined}
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {filteredAgents.map((agent) => {
-            const clientName =
-              agent.clientId === 'all'
-                ? 'All Clients'
-                : getClientById(agent.clientId)?.name || 'Agency Workspace';
-            return (
-              <AgentCard
-                key={agent.id}
-                agent={agent}
-                clientName={clientName}
-                onViewDetails={(a) => setDetailAgent(a)}
-                onRunAgent={(a) => {
-                  runAgent(a.id);
-                  addToast({
-                    title: `${a.name} executed`,
-                    description: `Completed task for ${clientName}.`,
-                    variant: 'success',
-                  });
-                }}
-                onToggleStatus={(a) => {
-                  toggleAgentStatus(a.id);
-                  addToast({
-                    title: `${a.name} ${a.status === 'active' ? 'paused' : 'activated'}`,
-                    variant: 'info',
-                  });
-                }}
-                onDelete={(a) => {
-                  deleteAgent(a.id);
-                  addToast({
-                    title: `Removed ${a.name}`,
-                    variant: 'warning',
-                  });
-                }}
-              />
-            );
-          })}
+          {filteredAgents.map((agent) => (
+            <AgentCard
+              key={agent.id}
+              agent={agent}
+              clientName="Any client (chosen when you run it)"
+              canManage={canManage}
+              canRun={canRun}
+              onViewDetails={(a) => setDetailAgent(a)}
+              onRunAgent={(a) => setRunView({ agent: a, runId: null })}
+              onToggleStatus={(a) => void handleToggle(a)}
+              onDelete={(a) => void handleArchive(a)}
+            />
+          ))}
         </div>
       )}
 
-      <CreateAgentModal open={createOpen} onClose={() => setCreateOpen(false)} />
+      <CreateAgentModal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onCreated={(agent) => setAgents((prev) => [agent, ...prev])}
+      />
 
       <AgentDetailModal
         agent={detailAgent}
-        clientName={
-          detailAgent
-            ? detailAgent.clientId === 'all'
-              ? 'All Clients'
-              : getClientById(detailAgent.clientId)?.name || 'Agency Workspace'
-            : ''
-        }
+        canManage={canManage}
+        canRun={canRun}
         onClose={() => setDetailAgent(null)}
         onRun={(a) => {
-          runAgent(a.id);
-          addToast({
-            title: `${a.name} executed`,
-            description: 'Deliverable added to Recent Activity.',
-            variant: 'success',
-          });
+          setDetailAgent(null);
+          setRunView({ agent: a, runId: null });
         }}
-        onToggleStatus={(a) => {
-          toggleAgentStatus(a.id);
-          setDetailAgent((prev) =>
-            prev ? { ...prev, status: prev.status === 'active' ? 'paused' : 'active' } : null
-          );
-          addToast({
-            title: `${a.name} ${a.status === 'active' ? 'paused' : 'activated'}`,
-            variant: 'info',
-          });
+        onOpenRun={(a, runId) => {
+          setDetailAgent(null);
+          setRunView({ agent: a, runId });
         }}
+        onToggleStatus={(a) => void handleToggle(a)}
+      />
+
+      <RunAgentModal
+        key={runView ? `${runView.agent.id}-${runView.runId ?? 'new'}` : 'closed'}
+        open={Boolean(runView)}
+        agent={runView?.agent ?? null}
+        initialRunId={runView?.runId ?? null}
+        onClose={() => setRunView(null)}
+        onFinished={() => void reload()}
       />
     </div>
   );

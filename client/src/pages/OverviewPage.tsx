@@ -402,13 +402,6 @@ export function OverviewPage() {
 
       <AgentDetailModal
         agent={selectedAgent}
-        clientName={
-          selectedAgent
-            ? selectedAgent.clientId === 'all'
-              ? 'All Clients'
-              : getClientById(selectedAgent.clientId)?.name || 'Agency Workspace'
-            : ''
-        }
         onClose={() => setSelectedAgent(null)}
         onRun={(agent) => {
           runAgent(agent.id);
