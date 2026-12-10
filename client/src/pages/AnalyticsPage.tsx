@@ -1,262 +1,263 @@
-import { useState } from 'react';
-import {
-  Activity,
-  CheckCircle2,
-  AlertTriangle,
-  Cpu,
-  Clock,
-} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+import { FileText, CheckCircle2, Clock, Cpu } from 'lucide-react';
 import {
   ResponsiveContainer,
   AreaChart,
   Area,
-  BarChart,
-  Bar,
   XAxis,
   YAxis,
-  CartesianGrid,
   Tooltip,
+  CartesianGrid,
   Legend,
-  Cell,
 } from 'recharts';
-import { ANALYTICS_DATASETS } from '../data/mockData';
 import { StatCard } from '../components/ui/StatCard';
-import { formatNumber } from '../utils/helpers';
+import {
+  fetchAnalytics,
+  formatTokens,
+  formatHours,
+  typeLabel,
+  statusLabel,
+  type AnalyticsData,
+} from '../utils/analyticsApi';
 
-type DateRangeKey = '7d' | '30d' | '90d';
+type Range = 7 | 30 | 90;
+
+function BarList({
+  rows,
+  emptyText,
+}: {
+  rows: { label: string; value: number; hint?: string }[];
+  emptyText: string;
+}) {
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  if (rows.length === 0) {
+    return <p className="text-sm text-[#64748B] py-4">{emptyText}</p>;
+  }
+  return (
+    <div className="space-y-3">
+      {rows.map((r) => (
+        <div key={r.label}>
+          <div className="flex items-center justify-between gap-2 text-sm">
+            <span className="text-[#111827] truncate">{r.label}</span>
+            <span className="text-xs text-[#64748B] tabular-nums shrink-0">
+              {r.hint ? `${r.hint} · ` : ''}
+              <strong className="text-[#111827]">{r.value}</strong>
+            </span>
+          </div>
+          <div className="mt-1 h-1.5 rounded-full bg-[#F1F5F9]">
+            <div
+              className="h-1.5 rounded-full bg-[#635BFF]"
+              style={{ width: `${(r.value / max) * 100}%` }}
+            />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Panel({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="bg-white rounded-xl border border-[#E5E7EB] p-5 sm:p-6">
+      <h2 className="text-base font-semibold text-[#111827] mb-4">{title}</h2>
+      {children}
+    </section>
+  );
+}
 
 export function AnalyticsPage() {
-  const [range, setRange] = useState<DateRangeKey>('30d');
-  const dataset = ANALYTICS_DATASETS[range];
-  const successRate = ((dataset.successful / dataset.totalTasks) * 100).toFixed(1);
+  const [range, setRange] = useState<Range>(30);
+  const [data, setData] = useState<AnalyticsData | null>(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    setError('');
+    fetchAnalytics(range)
+      .then((d) => {
+        if (!cancelled) setData(d);
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e instanceof Error ? e.message : 'Could not load analytics');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [range]);
+
+  const t = data?.totals;
+  const approvalRate =
+    t && t.approvalsSubmitted > 0
+      ? `${Math.round((t.approvalsApproved / t.approvalsSubmitted) * 100)}% approved`
+      : 'no approvals yet';
 
   return (
     <div className="space-y-6">
-      {/* Header + Date Range Filter */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#111827]">
-            Analytics &amp; Performance
+          <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#111827]">
+            Analytics
           </h1>
           <p className="text-sm text-[#64748B] mt-1">
-            Monitor AI task throughput, execution reliability, credit consumption, and client output.
+            Content, approvals and AI usage across your agency.
           </p>
         </div>
-
-        <div className="flex items-center gap-1 p-1 bg-white border border-[#E5E7EB] rounded-lg self-start sm:self-auto">
-          {(
-            [
-              { key: '7d', label: 'Last 7 Days' },
-              { key: '30d', label: 'Last 30 Days' },
-              { key: '90d', label: 'Last 90 Days' },
-            ] as const
-          ).map((item) => (
+        <div className="flex items-center gap-1 p-1 bg-[#F8FAFC] border border-[#E5E7EB] rounded-lg self-start sm:self-auto">
+          {([7, 30, 90] as Range[]).map((r) => (
             <button
-              key={item.key}
+              key={r}
               type="button"
-              onClick={() => setRange(item.key)}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
-                range === item.key
-                  ? 'bg-[#635BFF] text-white'
+              onClick={() => setRange(r)}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                range === r
+                  ? 'bg-white text-[#111827] shadow-xs'
                   : 'text-[#64748B] hover:text-[#111827]'
               }`}
             >
-              {item.label}
+              {r} days
             </button>
           ))}
         </div>
       </div>
 
-      {/* 5 Analytics KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      {error && (
+        <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#B91C1C]">
+          {error}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
-          label="Total AI Tasks"
-          value={formatNumber(dataset.totalTasks)}
-          change="+22.4%"
-          trend="up"
-          comparison="vs prior period"
-          icon={<Activity className="h-4 w-4" />}
+          label="Drafts Created"
+          value={t ? t.draftsCreated : '-'}
+          change="—"
+          trend="neutral"
+          comparison={`last ${range} days`}
+          icon={<FileText className="h-4 w-4" />}
         />
         <StatCard
-          label="Successful Executions"
-          value={formatNumber(dataset.successful)}
-          change={`${successRate}%`}
-          trend="up"
-          comparison="completion rate"
+          label="Approved"
+          value={t ? t.approvalsApproved : '-'}
+          change="—"
+          trend="neutral"
+          comparison={approvalRate}
           icon={<CheckCircle2 className="h-4 w-4" />}
         />
         <StatCard
-          label="Failed Executions"
-          value={formatNumber(dataset.failed)}
-          change="-14.0%"
-          trend="up"
-          comparison="fewer retries"
-          icon={<AlertTriangle className="h-4 w-4" />}
-        />
-        <StatCard
-          label="AI Credits Used"
-          value={formatNumber(dataset.creditsUsed)}
-          change="+11.8%"
+          label="Avg Approval Time"
+          value={t ? formatHours(t.avgTurnaroundHours) : '-'}
+          change="—"
           trend="neutral"
-          comparison="within plan quota"
-          icon={<Cpu className="h-4 w-4" />}
-        />
-        <StatCard
-          label="Estimated Time Saved"
-          value={`${dataset.timeSavedHours} hrs`}
-          change="+26.1%"
-          trend="up"
-          comparison="agency capacity"
+          comparison="submit to decision"
           icon={<Clock className="h-4 w-4" />}
         />
+        <StatCard
+          label="AI Tokens Used"
+          value={t ? formatTokens(t.tokensUsed) : '-'}
+          change="—"
+          trend="neutral"
+          comparison={t ? `${t.runsSucceeded} of ${t.runsTotal} agent runs succeeded` : ''}
+          icon={<Cpu className="h-4 w-4" />}
+        />
       </div>
 
-      {/* Row 1 Charts: AI Usage Over Time + Task Execution by Category */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section className="lg:col-span-7 bg-white rounded-xl border border-[#E5E7EB] p-5 sm:p-6">
-          <div className="mb-5">
-            <h2 className="text-base font-semibold text-[#111827]">AI Usage Over Time</h2>
-            <p className="text-xs text-[#64748B] mt-0.5">
-              Total agent runs executed across selected timeframe.
-            </p>
-          </div>
-          <div className="h-72 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={dataset.usageOverTime} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="analyticsUsageGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#635BFF" stopOpacity={0.22} />
-                    <stop offset="100%" stopColor="#635BFF" stopOpacity={0.01} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
-                <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: '#64748B', fontSize: 12 }} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748B', fontSize: 12 }} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#FFFFFF',
-                    borderColor: '#E5E7EB',
-                    borderRadius: '10px',
-                    fontSize: '12px',
-                  }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="tasks"
-                  name="AI Tasks"
-                  stroke="#635BFF"
-                  strokeWidth={2.25}
-                  fill="url(#analyticsUsageGrad)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
+      <Panel title="Daily activity">
+        <div className="h-64 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart
+              data={data?.byDay ?? []}
+              margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
+              <XAxis
+                dataKey="day"
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: '#64748B', fontSize: 12 }}
+                interval="preserveStartEnd"
+                minTickGap={24}
+              />
+              <YAxis
+                allowDecimals={false}
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: '#64748B', fontSize: 12 }}
+              />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: '#FFFFFF',
+                  borderColor: '#E5E7EB',
+                  borderRadius: '10px',
+                  fontSize: '12px',
+                }}
+              />
+              <Legend wrapperStyle={{ fontSize: 12 }} />
+              <Area
+                type="monotone"
+                dataKey="drafts"
+                name="Drafts created"
+                stroke="#635BFF"
+                strokeWidth={2}
+                fill="#635BFF"
+                fillOpacity={0.12}
+              />
+              <Area
+                type="monotone"
+                dataKey="approved"
+                name="Approved"
+                stroke="#14B8A6"
+                strokeWidth={2}
+                fill="#14B8A6"
+                fillOpacity={0.12}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      </Panel>
 
-        <section className="lg:col-span-5 bg-white rounded-xl border border-[#E5E7EB] p-5 sm:p-6">
-          <div className="mb-5">
-            <h2 className="text-base font-semibold text-[#111827]">Task Execution by Category</h2>
-            <p className="text-xs text-[#64748B] mt-0.5">
-              Distribution of completed marketing deliverables.
-            </p>
-          </div>
-          <div className="h-72 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={dataset.byCategory}
-                layout="vertical"
-                margin={{ top: 4, right: 16, left: 10, bottom: 0 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" horizontal={false} />
-                <XAxis type="number" axisLine={false} tickLine={false} tick={{ fill: '#64748B', fontSize: 12 }} />
-                <YAxis
-                  type="category"
-                  dataKey="category"
-                  width={126}
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fill: '#334155', fontSize: 12 }}
-                />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#FFFFFF',
-                    borderColor: '#E5E7EB',
-                    borderRadius: '10px',
-                    fontSize: '12px',
-                  }}
-                />
-                <Bar dataKey="tasks" name="Tasks" radius={[0, 6, 6, 0]} barSize={20}>
-                  {dataset.byCategory.map((entry) => (
-                    <Cell key={entry.category} fill={entry.color} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
-      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Panel title="Drafts by content type">
+          <BarList
+            emptyText="No drafts in this period."
+            rows={(data?.draftsByType ?? []).map((r) => ({
+              label: typeLabel(r.type),
+              value: r.count,
+            }))}
+          />
+        </Panel>
 
-      {/* Row 2 Charts: Client Activity + Successful vs Failed */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section className="lg:col-span-6 bg-white rounded-xl border border-[#E5E7EB] p-5 sm:p-6">
-          <div className="mb-5">
-            <h2 className="text-base font-semibold text-[#111827]">Client Activity</h2>
-            <p className="text-xs text-[#64748B] mt-0.5">
-              AI tasks run and deliverables approved across top client accounts.
-            </p>
-          </div>
-          <div className="h-72 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={dataset.clientActivity} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
-                <XAxis dataKey="client" axisLine={false} tickLine={false} tick={{ fill: '#64748B', fontSize: 12 }} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748B', fontSize: 12 }} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#FFFFFF',
-                    borderColor: '#E5E7EB',
-                    borderRadius: '10px',
-                    fontSize: '12px',
-                  }}
-                />
-                <Legend wrapperStyle={{ fontSize: '12px' }} />
-                <Bar dataKey="tasks" name="AI Tasks" fill="#635BFF" radius={[4, 4, 0, 0]} barSize={20} />
-                <Bar dataKey="approvals" name="Approved Assets" fill="#14B8A6" radius={[4, 4, 0, 0]} barSize={20} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
+        <Panel title="Approvals by status">
+          <BarList
+            emptyText="No approvals in this period."
+            rows={(data?.approvalsByStatus ?? []).map((r) => ({
+              label: statusLabel(r.status),
+              value: r.count,
+            }))}
+          />
+        </Panel>
 
-        <section className="lg:col-span-6 bg-white rounded-xl border border-[#E5E7EB] p-5 sm:p-6">
-          <div className="mb-5">
-            <h2 className="text-base font-semibold text-[#111827]">
-              Successful vs Failed Executions
-            </h2>
-            <p className="text-xs text-[#64748B] mt-0.5">
-              Execution reliability tracking across agents and scheduled workflows.
-            </p>
-          </div>
-          <div className="h-72 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={dataset.usageOverTime} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
-                <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: '#64748B', fontSize: 12 }} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748B', fontSize: 12 }} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#FFFFFF',
-                    borderColor: '#E5E7EB',
-                    borderRadius: '10px',
-                    fontSize: '12px',
-                  }}
-                />
-                <Legend wrapperStyle={{ fontSize: '12px' }} />
-                <Bar dataKey="success" stackId="a" name="Successful" fill="#14B8A6" radius={[0, 0, 4, 4]} barSize={24} />
-                <Bar dataKey="failed" stackId="a" name="Failed" fill="#EF4444" radius={[4, 4, 0, 0]} barSize={24} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
+        <Panel title="Top clients by drafts">
+          <BarList
+            emptyText="No clients yet."
+            rows={(data?.topClients ?? []).map((r) => ({
+              label: r.name,
+              value: r.drafts,
+              hint: `${r.approved} approved`,
+            }))}
+          />
+        </Panel>
+
+        <Panel title="AI agents">
+          <BarList
+            emptyText="No agents yet."
+            rows={(data?.agents ?? []).map((r) => ({
+              label: r.name,
+              value: r.runs,
+              hint: `${r.succeeded} ok · ${formatTokens(r.tokens)} tokens`,
+            }))}
+          />
+        </Panel>
       </div>
     </div>
   );

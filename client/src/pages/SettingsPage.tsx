@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import {
   Building,
   User,
@@ -38,7 +38,7 @@ const SECTIONS: Array<{
   { id: 'profile', label: 'Profile Settings', icon: User },
   { id: 'team', label: 'Team Members', icon: Users },
   { id: 'roles', label: 'Roles & Permissions', icon: ShieldCheck },
-  { id: 'billing', label: 'Subscription & Billing', icon: CreditCard },
+  { id: 'billing', label: 'Plans & Billing (soon)', icon: CreditCard },
   { id: 'models', label: 'AI Model Preferences', icon: Cpu },
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'security', label: 'Security', icon: Lock },
@@ -297,7 +297,7 @@ export function SettingsPage() {
               <div className="pb-4 border-b border-[#E5E7EB]">
                 <h2 className="text-base font-semibold text-[#111827]">Roles &amp; Permissions</h2>
                 <p className="text-xs text-[#64748B] mt-0.5">
-                  Structured access controls across client workspaces, agents, and approval gates.
+                  What each role can do in your agency. Change a member&apos;s role in Team Members.
                 </p>
               </div>
               <div className="overflow-x-auto">
@@ -305,27 +305,30 @@ export function SettingsPage() {
                   <thead>
                     <tr className="border-b border-[#E5E7EB] text-xs font-semibold text-[#64748B]">
                       <th className="py-2.5 pr-4">Capability</th>
-                      <th className="py-2.5 px-3 text-center">Agency Owner</th>
-                      <th className="py-2.5 px-3 text-center">SEO / Account Lead</th>
-                      <th className="py-2.5 px-3 text-center">Content Strategist</th>
+                      <th className="py-2.5 px-3 text-center">Owner</th>
+                      <th className="py-2.5 px-3 text-center">Admin</th>
+                      <th className="py-2.5 px-3 text-center">Editor</th>
+                      <th className="py-2.5 px-3 text-center">Approver</th>
+                      <th className="py-2.5 px-3 text-center">Viewer</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F1F5F9]">
                     {[
-                      { cap: 'Create & delete client workspaces', owner: true, lead: true, writer: false },
-                      { cap: 'Upload & index Knowledge Base files', owner: true, lead: true, writer: true },
-                      { cap: 'Run AI Agents & generate content', owner: true, lead: true, writer: true },
-                      { cap: 'Approve & publish final content', owner: true, lead: true, writer: false },
-                      { cap: 'Manage billing & integrations', owner: true, lead: false, writer: false },
+                      { cap: 'View clients, drafts, agents and approvals', r: [true, true, true, true, true] },
+                      { cap: 'Run AI agents', r: [true, true, true, false, false] },
+                      { cap: 'Create, edit and archive agents', r: [true, true, false, false, false] },
+                      { cap: 'Send content for approval', r: [true, true, true, false, false] },
+                      { cap: 'Approve or reject content', r: [true, true, false, true, false] },
+                      { cap: 'Approve own submissions', r: [true, false, false, false, false] },
                     ].map((row) => (
                       <tr key={row.cap}>
                         <td className="py-3 pr-4 text-[#111827]">{row.cap}</td>
-                        {[row.owner, row.lead, row.writer].map((allowed, idx) => (
+                        {row.r.map((allowed, idx) => (
                           <td key={idx} className="py-3 px-3 text-center">
                             {allowed ? (
                               <Check className="h-4 w-4 text-[#15803D] mx-auto" />
                             ) : (
-                              <span className="text-[#CBD5E1]">—</span>
+                              <span className="text-[#CBD5E1]">-</span>
                             )}
                           </td>
                         ))}
@@ -340,63 +343,20 @@ export function SettingsPage() {
           {activeSection === 'billing' && (
             <div className="space-y-5">
               <div className="pb-4 border-b border-[#E5E7EB]">
-                <h2 className="text-base font-semibold text-[#111827]">Subscription &amp; Billing</h2>
+                <h2 className="text-base font-semibold text-[#111827]">Plans &amp; Billing</h2>
                 <p className="text-xs text-[#64748B] mt-0.5">
-                  Active plan, credit allocation, and GST-compliant invoices.
+                  Subscription plans, usage limits and invoices.
                 </p>
               </div>
 
-              <div className="p-5 rounded-xl bg-[#F8FAFC] border border-[#E5E7EB] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <p className="text-xs font-medium text-[#64748B]">Current Subscription</p>
-                  <p className="text-lg font-bold text-[#111827] mt-0.5">{settings.planName}</p>
-                  <p className="text-xs text-[#64748B] mt-1 tabular-nums">
-                    ₹24,999 / month + 18% GST · Renews Jan 01, 2027
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    updateSettings({
-                      planName:
-                        settings.planName === 'Agency Scale'
-                          ? 'Agency Enterprise'
-                          : 'Agency Scale',
-                    });
-                    addToast({
-                      title: 'Plan updated',
-                      description: 'Workspace subscription updated immediately.',
-                      variant: 'success',
-                    });
-                  }}
-                  className="h-9 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-xs font-semibold whitespace-nowrap self-start sm:self-auto"
-                >
-                  {settings.planName === 'Agency Enterprise' ? 'Switch to Scale' : 'Upgrade to Enterprise'}
-                </button>
-              </div>
-
-              <div>
-                <h3 className="text-xs font-semibold text-[#111827] mb-2.5">Recent Invoices</h3>
-                <div className="divide-y divide-[#F1F5F9] text-sm">
-                  {[
-                    { id: 'INV-2026-12', date: 'Dec 01, 2026', amount: '₹29,499', status: 'Paid' },
-                    { id: 'INV-2026-11', date: 'Nov 01, 2026', amount: '₹29,499', status: 'Paid' },
-                    { id: 'INV-2026-10', date: 'Oct 01, 2026', amount: '₹29,499', status: 'Paid' },
-                  ].map((inv) => (
-                    <div key={inv.id} className="py-3 flex items-center justify-between gap-3">
-                      <div>
-                        <p className="font-mono text-xs font-semibold text-[#111827]">{inv.id}</p>
-                        <p className="text-xs text-[#64748B]">{inv.date}</p>
-                      </div>
-                      <div className="flex items-center gap-4">
-                        <span className="font-mono font-semibold text-[#111827] tabular-nums">
-                          {inv.amount}
-                        </span>
-                        <span className="text-xs font-medium text-[#15803D]">{inv.status}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+              <div className="p-5 rounded-xl bg-[#F8FAFC] border border-[#E5E7EB]">
+                <span className="inline-flex items-center rounded-full bg-[#F1F5F9] px-3 py-1 text-xs font-medium text-[#475569]">
+                  Coming soon
+                </span>
+                <p className="text-sm text-[#475569] mt-3 max-w-lg">
+                  Plans and billing will be available here once pricing is final. You can already
+                  see your real AI usage on the Analytics page.
+                </p>
               </div>
             </div>
           )}
@@ -405,73 +365,14 @@ export function SettingsPage() {
             <div className="space-y-5">
               <div className="pb-4 border-b border-[#E5E7EB]">
                 <h2 className="text-base font-semibold text-[#111827]">AI Model Preferences</h2>
-                <p className="text-xs text-[#64748B] mt-0.5">
-                  Configure default simulated model routing and grounding discipline.
+                <p className="text-xs text-[#64748B] mt-0.5">How AI generates content for your agency.</p>
+              </div>
+              <div className="p-5 rounded-xl bg-[#F8FAFC] border border-[#E5E7EB] space-y-2 text-sm text-[#475569]">
+                <p>The AI model is managed by the platform, so you do not need to choose one.</p>
+                <p>
+                  Content is always grounded in the documents you upload for each client. Add brand
+                  voice and audience details on the client page for better results.
                 </p>
-              </div>
-
-              <div className="space-y-4">
-                <div>
-                  <label htmlFor="md-default" className="block text-xs font-semibold text-[#111827] mb-1.5">
-                    Default Content &amp; Research Model
-                  </label>
-                  <select
-                    id="md-default"
-                    value={settings.defaultModel}
-                    onChange={(e) => updateSettings({ defaultModel: e.target.value })}
-                    className="w-full sm:max-w-md h-10 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-[#111827]"
-                  >
-                    <option value="AgencyOS Pro 2.5">AgencyOS Pro 2.5 (Balanced SEO &amp; Copy)</option>
-                    <option value="AgencyOS Reasoning">AgencyOS Reasoning (Deep Research &amp; Reports)</option>
-                    <option value="AgencyOS Fast">AgencyOS Fast (Social Captions &amp; Short Copy)</option>
-                  </select>
-                </div>
-
-                <div className="max-w-md">
-                  <div className="flex items-center justify-between text-xs font-semibold text-[#111827] mb-1.5">
-                    <label htmlFor="md-temp">Editorial Creativity Balance</label>
-                    <span className="font-mono tabular-nums text-[#635BFF]">{settings.creativity}%</span>
-                  </div>
-                  <input
-                    id="md-temp"
-                    type="range"
-                    min={10}
-                    max={100}
-                    value={settings.creativity}
-                    onChange={(e) => updateSettings({ creativity: Number(e.target.value) })}
-                    className="w-full accent-[#635BFF]"
-                  />
-                  <div className="flex justify-between text-[11px] text-[#64748B] mt-1">
-                    <span>Strict / Factual</span>
-                    <span>Creative / Campaign</span>
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-[#F1F5F9] flex items-center justify-between gap-4">
-                  <div>
-                    <p className="text-sm font-medium text-[#111827]">
-                      Require Knowledge Base Grounding
-                    </p>
-                    <p className="text-xs text-[#64748B]">
-                      Always prioritize uploaded client PDFs and brand voice docs during generation.
-                    </p>
-                  </div>
-                  {renderToggle(
-                    settings.autoCitation,
-                    () => updateSettings({ autoCitation: !settings.autoCitation }),
-                    'Require Knowledge Base Grounding'
-                  )}
-                </div>
-              </div>
-
-              <div className="pt-2 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => handleSaveToast('AI model preferences')}
-                  className="h-10 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-sm font-medium"
-                >
-                  Save Preferences
-                </button>
               </div>
             </div>
           )}
@@ -481,48 +382,17 @@ export function SettingsPage() {
               <div className="pb-4 border-b border-[#E5E7EB]">
                 <h2 className="text-base font-semibold text-[#111827]">Notification Preferences</h2>
                 <p className="text-xs text-[#64748B] mt-0.5">
-                  Decide when your team receives workflow and client approval alerts.
+                  Alerts for approvals, finished agent runs and weekly summaries.
                 </p>
               </div>
-
-              <div className="divide-y divide-[#F1F5F9]">
-                {[
-                  {
-                    key: 'approvalAlerts' as const,
-                    title: 'Content Approval Requests',
-                    desc: 'Alert reviewers immediately when new assets enter the Approvals queue.',
-                  },
-                  {
-                    key: 'emailAlerts' as const,
-                    title: 'Email Workflow Summaries',
-                    desc: 'Receive a concise email recap when scheduled SEO or competitor workflows finish.',
-                  },
-                  {
-                    key: 'weeklyDigest' as const,
-                    title: 'Monday Morning Agency Digest',
-                    desc: 'Weekly summary of tasks completed, hours saved, and client deliverables.',
-                  },
-                  {
-                    key: 'slackAlerts' as const,
-                    title: 'Slack Channel Notifications',
-                    desc: 'Post approval sign-offs and failed run warnings to connected Slack channels.',
-                  },
-                ].map((item) => (
-                  <div key={item.key} className="py-4 flex items-center justify-between gap-4">
-                    <div>
-                      <p className="text-sm font-medium text-[#111827]">{item.title}</p>
-                      <p className="text-xs text-[#64748B] mt-0.5">{item.desc}</p>
-                    </div>
-                    {renderToggle(
-                      settings[item.key],
-                      () => {
-                        updateSettings({ [item.key]: !settings[item.key] });
-                        addToast({ title: 'Notification setting updated', variant: 'info' });
-                      },
-                      item.title
-                    )}
-                  </div>
-                ))}
+              <div className="p-5 rounded-xl bg-[#F8FAFC] border border-[#E5E7EB]">
+                <span className="inline-flex items-center rounded-full bg-[#F1F5F9] px-3 py-1 text-xs font-medium text-[#475569]">
+                  Coming soon
+                </span>
+                <p className="text-sm text-[#475569] mt-3 max-w-lg">
+                  Email and in-app notifications are being built. For now, check the Approvals page
+                  for items waiting on you.
+                </p>
               </div>
             </div>
           )}
@@ -530,56 +400,17 @@ export function SettingsPage() {
           {activeSection === 'security' && (
             <div className="space-y-5">
               <div className="pb-4 border-b border-[#E5E7EB]">
-                <h2 className="text-base font-semibold text-[#111827]">Security &amp; Data Controls</h2>
-                <p className="text-xs text-[#64748B] mt-0.5">
-                  Protect client data and manage local prototype state.
+                <h2 className="text-base font-semibold text-[#111827]">Security</h2>
+                <p className="text-xs text-[#64748B] mt-0.5">Protect your account and client data.</p>
+              </div>
+              <div className="p-5 rounded-xl bg-[#F8FAFC] border border-[#E5E7EB]">
+                <span className="inline-flex items-center rounded-full bg-[#F1F5F9] px-3 py-1 text-xs font-medium text-[#475569]">
+                  Coming soon
+                </span>
+                <p className="text-sm text-[#475569] mt-3 max-w-lg">
+                  Two-factor authentication and session management are on the roadmap. Your
+                  sessions already expire automatically and each agency only sees its own data.
                 </p>
-              </div>
-
-              <div className="py-2 flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-sm font-medium text-[#111827]">
-                    Two-Factor Authentication (2FA)
-                  </p>
-                  <p className="text-xs text-[#64748B] mt-0.5">
-                    Require authenticator verification for agency admins accessing client documents.
-                  </p>
-                </div>
-                {renderToggle(
-                  settings.twoFactorEnabled,
-                  () => {
-                    updateSettings({ twoFactorEnabled: !settings.twoFactorEnabled });
-                    addToast({
-                      title: settings.twoFactorEnabled ? '2FA disabled' : '2FA enabled',
-                      variant: 'info',
-                    });
-                  },
-                  'Two-Factor Authentication'
-                )}
-              </div>
-
-              <div className="pt-4 border-t border-[#E5E7EB] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-medium text-[#111827]">Reset Prototype Data</p>
-                  <p className="text-xs text-[#64748B] mt-0.5">
-                    Restore initial mock clients, agents, documents, workflows, and approvals in localStorage.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    resetDemoData();
-                    addToast({
-                      title: 'Demo workspace reset',
-                      description: 'All default mock records have been restored.',
-                      variant: 'info',
-                    });
-                  }}
-                  className="h-9 px-3.5 rounded-lg border border-[#E5E7EB] hover:bg-[#F8FAFC] text-xs font-semibold text-[#111827] inline-flex items-center gap-1.5 whitespace-nowrap self-start sm:self-auto"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>Reset Demo Data</span>
-                </button>
               </div>
             </div>
           )}
