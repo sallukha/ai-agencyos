@@ -1,3 +1,5 @@
+﻿import { useNotifications } from '../../hooks/useNotifications';
+import { timeAgo } from '../../utils/overviewApi';
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import {
@@ -26,7 +28,6 @@ interface HeaderProps {
   onOpenMobileMenu: () => void;
   onOpenQuickCreate: () => void;
   onOpenHelp: () => void;
-  onOpenUpgrade: () => void;
 }
 
 const ROUTE_META: Record<string, { title: string; parent?: string }> = {
@@ -46,7 +47,6 @@ export function Header({
   onOpenMobileMenu,
   onOpenQuickCreate,
   onOpenHelp,
-  onOpenUpgrade,
 }: HeaderProps) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -56,10 +56,7 @@ export function Header({
     documents,
     workflows,
     approvals,
-    notifications,
     settings,
-    markNotificationRead,
-    markAllNotificationsRead,
     resetDemoData,
   } = useApp();
   const { addToast } = useToast();
@@ -84,7 +81,7 @@ export function Header({
     return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const { items: notifItems, count: unreadCount } = useNotifications();
 
   // Dynamic breadcrumb & page title
   const clientMatch = location.pathname.match(/^\/clients\/(.+)$/);
@@ -288,38 +285,35 @@ export function Header({
             <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-xl border border-[#E5E7EB] shadow-lg overflow-hidden z-40">
               <div className="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between">
                 <span className="text-sm font-semibold text-[#111827]">Notifications</span>
-                {unreadCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={markAllNotificationsRead}
-                    className="text-xs font-medium text-[#635BFF] hover:text-[#5248E5]"
-                  >
-                    Mark all read
-                  </button>
-                )}
+                
               </div>
               <div className="max-h-80 overflow-y-auto divide-y divide-[#F1F5F9]">
-                {notifications.map((n) => (
+                {notifItems.length === 0 && (
+                  <p className="px-4 py-8 text-center text-sm text-[#64748B]">
+                    You&apos;re all caught up.
+                  </p>
+                )}
+                {notifItems.map((n) => (
                   <button
-                    key={n.id}
+                    key={n.type + '-' + n.approvalId}
                     type="button"
                     onClick={() => {
-                      markNotificationRead(n.id);
                       setNotifOpen(false);
-                      navigate(n.route);
+                      navigate('/approvals');
                     }}
-                    className={cn(
-                      'w-full px-4 py-3 text-left hover:bg-[#F8FAFC] transition-colors block',
-                      !n.read && 'bg-[#635BFF]/[0.03]'
-                    )}
+                    className="w-full px-4 py-3 text-left hover:bg-[#F8FAFC] transition-colors block"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-medium text-[#111827] leading-snug">{n.title}</p>
+                      <p className="text-sm font-medium text-[#111827] leading-snug">
+                        {n.type === 'REVIEW_NEEDED' ? 'Review needed' : 'Changes requested'}
+                      </p>
                       <span className="text-[11px] text-[#64748B] whitespace-nowrap shrink-0">
-                        {n.time}
+                        {timeAgo(n.happenedAt)}
                       </span>
                     </div>
-                    <p className="text-xs text-[#64748B] mt-1 leading-relaxed">{n.description}</p>
+                    <p className="text-xs text-[#64748B] mt-1 leading-relaxed line-clamp-2">
+                      {n.title} - {n.clientName}
+                    </p>
                   </button>
                 ))}
               </div>
@@ -387,17 +381,7 @@ export function Header({
                 <Settings className="h-4 w-4 text-[#64748B]" />
                 <span>Workspace Settings</span>
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setProfileOpen(false);
-                  onOpenUpgrade();
-                }}
-                className="w-full px-4 py-2 text-left text-sm text-[#111827] hover:bg-[#F8FAFC] flex items-center gap-2.5"
-              >
-                <CreditCard className="h-4 w-4 text-[#64748B]" />
-                <span>Subscription & Billing</span>
-              </button>
+              
               <div className="my-1 border-t border-[#E5E7EB]" />
               <button
                 type="button"

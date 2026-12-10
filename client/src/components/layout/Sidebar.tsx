@@ -1,3 +1,4 @@
+﻿import { useNotifications } from '../../hooks/useNotifications';
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -10,7 +11,6 @@ import {
   BarChart3,
   Plug,
   Settings,
-  ArrowUpRight,
   X,
   LogOut,
 } from 'lucide-react';
@@ -23,7 +23,6 @@ import { cn } from '../../utils/helpers';
 interface SidebarProps {
   mobileOpen: boolean;
   onCloseMobile: () => void;
-  onOpenUpgrade: () => void;
 }
 
 const NAV_ITEMS = [
@@ -39,10 +38,10 @@ const NAV_ITEMS = [
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
-export function Sidebar({ mobileOpen, onCloseMobile, onOpenUpgrade }: SidebarProps) {
+export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
   const navigate = useNavigate();
-  const { settings, approvals } = useApp();
-  const pendingCount = approvals.filter((a) => a.status === 'pending').length;
+  const { settings } = useApp();
+  const { count: pendingCount } = useNotifications();
 
   const sidebarContent = (
     <div className="flex flex-col h-full bg-white border-r border-[#E5E7EB] w-64 select-none">
@@ -143,29 +142,9 @@ export function Sidebar({ mobileOpen, onCloseMobile, onOpenUpgrade }: SidebarPro
       {/* Bottom Workspace & Profile */}
       <div className="p-3.5 border-t border-[#E5E7EB] space-y-3 shrink-0 bg-[#F8FAFC]/60">
         <div className="px-1">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#111827] truncate">
-              {settings.workspaceName}
-            </span>
-            <span className="text-[11px] font-medium text-[#64748B] whitespace-nowrap shrink-0">
-              {settings.planName}
-            </span>
-          </div>
-          <div className="mt-2 h-1.5 w-full rounded-full bg-[#E5E7EB] overflow-hidden">
-            <div className="h-full w-[72%] rounded-full bg-[#635BFF]" />
-          </div>
-          <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#64748B] tabular-nums">
-            <span>18,420 / 25,000 credits</span>
-            <span>74%</span>
-          </div>
-          <button
-            type="button"
-            onClick={onOpenUpgrade}
-            className="mt-3 w-full h-9 px-3 rounded-lg border border-[#E5E7EB] bg-white hover:border-[#635BFF]/40 hover:text-[#635BFF] text-xs font-semibold text-[#111827] flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
-          >
-            <span>Upgrade Plan</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </button>
+          <span className="block text-xs font-semibold text-[#111827] truncate">
+            {settings.workspaceName}
+          </span>
         </div>
 
         <NavLink
