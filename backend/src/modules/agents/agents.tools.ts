@@ -1,4 +1,4 @@
-import { embedQuery, EmbeddingError } from '../../integrations/gemini/embeddings.js';
+﻿import { embedQuery, EmbeddingError } from '../../integrations/gemini/embeddings.js';
 import type { ToolDeclaration } from '../../integrations/gemini/generateWithTools.js';
 import { MIN_SCORE } from '../content/content.generate.js';
 import { createDraft, getClientContext, type ContentType } from '../content/content.model.js';
@@ -84,7 +84,7 @@ async function searchKnowledge(args: Record<string, unknown>, ctx: ToolContext):
     let budget = MAX_EXCERPT_TOTAL;
     const excerpts: Array<{ source: string; text: string; score: number }> = [];
     for (const hit of hits) {
-      const text = hit.content.slice(0, Math.min(EXCERPT_CHARS, budget));
+      const text = scrubSampleDetails(hit.content).slice(0, Math.min(EXCERPT_CHARS, budget));
       if (text.length === 0) break;
       budget -= text.length;
       excerpts.push({ source: hit.fileName, text, score: Math.round(hit.score * 100) / 100 });
@@ -142,4 +142,11 @@ export async function runTool(
     console.error(`Agent tool ${toolName} failed`, error);
     return { error: 'The tool failed. Continue without it or use placeholders.' };
   }
+}
+
+// "+91 98260 00000 (sample number)" jaisi cheez placeholder ban jaye, tag ke saath number bhi
+function scrubSampleDetails(s: string): string {
+  return s
+    .replace(/\+?\d[\d\s-]{7,}\d\s*\((?:sample|example|dummy|placeholder)[^)]*\)/gi, '[add phone number here]')
+    .replace(/\((?:sample|example|dummy|placeholder)[^)]*\)/gi, '');
 }

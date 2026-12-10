@@ -1,4 +1,4 @@
-// Agent ke paas jo tools ho sakte hain. 8D mein inka asli code banega.
+﻿// Agent ke paas jo tools ho sakte hain. 8D mein inka asli code banega.
 export const TOOL_NAMES = ['get_client_profile', 'search_knowledge', 'create_draft'] as const;
 export type ToolName = (typeof TOOL_NAMES)[number];
 
@@ -14,8 +14,8 @@ export type AgentTemplate = {
 const HOW_YOU_WORK = `
 How you work:
 1. Call get_client_profile first to learn who the client is.
-2. Call search_knowledge one or two times with specific queries to find facts in the client's documents.
-3. Write the deliverable using ONLY facts from the client profile and the search results. If a fact (price, phone number, statistic, date, address) is missing, use a clear placeholder such as [add price here]. Never invent facts, testimonials or statistics.
+2. Call search_knowledge two to four times: once or twice for facts about the topic, once for brand rules (tone, words to avoid, formatting limits), and once for contact details (phone, address, opening hours) when the content needs them.
+3. Write the deliverable using ONLY facts from the client profile and the search results. If a fact (price, phone number, statistic, date, address) is missing, use a clear placeholder such as [add price here]. Never invent facts, testimonials or statistics. Facts include procedure steps, durations, results and medical or legal claims, not only numbers; if the documents do not state them, leave them out. Follow the brand rules and never use words they say to avoid. If a document marks a detail as sample or example, treat it as missing.
 4. Always follow the topic given in the task, even if the client's own business is different.
 5. Call create_draft exactly once with the finished content.
 6. Finish with a short summary (2-3 sentences) of what you wrote and which placeholders still need to be filled.
