@@ -351,3 +351,6 @@ CREATE TABLE IF NOT EXISTS "MemberRoleGrant" (
 
 CREATE INDEX IF NOT EXISTS "MemberRoleGrant_agency_user_idx"
   ON "MemberRoleGrant" ("agencyId", "userId", "createdAt");
+
+-- ===== Step 11A: fact-check =====
+ALTER TABLE "ContentDraft" ADD COLUMN IF NOT EXISTS "factCheck" JSONB;

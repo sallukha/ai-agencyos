@@ -1,7 +1,8 @@
 ﻿import { embedQuery, EmbeddingError } from '../../integrations/gemini/embeddings.js';
 import type { ToolDeclaration } from '../../integrations/gemini/generateWithTools.js';
 import { MIN_SCORE } from '../content/content.generate.js';
-import { createDraft, getClientContext, type ContentType } from '../content/content.model.js';
+import { createDraft, getClientContext, setDraftFactCheck, type ContentType } from '../content/content.model.js';
+import { runFactCheck } from '../content/content.factcheck.js';
 import { searchChunks } from '../documents/documents.indexing.model.js';
 import { TOOL_NAMES, type ToolName } from './agents.templates.js';
 
@@ -119,6 +120,8 @@ async function createDraftTool(args: Record<string, unknown>, ctx: ToolContext):
     outputTokens: ctx.usage.outputTokens,
   });
   ctx.draftId = draft.id;
+  const factCheck = await runFactCheck({ agencyId: ctx.agencyId, clientId: ctx.clientId, body });
+  if (factCheck) await setDraftFactCheck(ctx.agencyId, draft.id, factCheck);
   return { ok: true, message: 'Draft saved. Now reply with a short summary.' };
 }
 

@@ -1,4 +1,4 @@
-import { apiRequest } from './api';
+﻿import { apiRequest } from './api';
 import { getActiveAgency } from './clientsApi';
 import { countWords } from './helpers';
 import type { ContentType, GeneratedContentItem } from '../types';
@@ -22,6 +22,7 @@ type ApiDraft = {
   status: string;
   sources: Array<{ fileName: string; chunkIndex: number; score: number; excerpt: string }>;
   meta: DraftMetaInput;
+  factCheck?: GeneratedContentItem['factCheck'];
   updatedAt: string;
 };
 
@@ -62,6 +63,7 @@ function toItem(d: ApiDraft): GeneratedContentItem {
     brandVoice: meta.brandVoice ?? '',
     updatedAt: new Date(d.updatedAt).toLocaleString(),
     status: STATUS[d.status] ?? 'draft',
+    factCheck: d.factCheck ?? null,
     sources: (d.sources ?? []).map((s) => ({
       fileName: s.fileName,
       chunkIndex: s.chunkIndex,

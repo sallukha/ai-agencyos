@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Wand2,
@@ -21,6 +21,7 @@ import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
 import type { ContentType, GeneratedContentItem } from '../types';
 import { archiveDraftApi, fetchDrafts, generateDraftApi, updateDraftApi } from '../utils/contentApi';
+import FactCheckPanel from '../components/FactCheckPanel';
 import { submitForApprovalApi } from '../utils/approvalsApi';
 import { countWords } from '../utils/helpers';
 
@@ -742,6 +743,7 @@ export function ContentStudioPage() {
               </div>
             )}
 
+            {currentDraft && <FactCheckPanel factCheck={currentDraft.factCheck} />}
             {currentDraft && (
               <div className="p-4 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB]">
                 <p className="text-xs font-semibold text-[#111827] mb-2">Sources used</p>

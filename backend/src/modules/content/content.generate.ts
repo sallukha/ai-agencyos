@@ -3,6 +3,7 @@ import { generateText } from '../../integrations/gemini/generate.js';
 import { searchChunks, type SearchHit } from '../documents/documents.indexing.model.js';
 import {
   createDraft,
+  setDraftFactCheck,
   getClientContext,
   type ClientContext,
   type ContentType,
@@ -10,6 +11,7 @@ import {
   type DraftRecord,
   type DraftSource,
 } from './content.model.js';
+import { runFactCheck } from './content.factcheck.js';
 
 // Isse kam milte-julte tukde drop ho jaate hain. Asli documents par test karke tay karenge.
 export const MIN_SCORE = 0.55;
@@ -117,9 +119,30 @@ ${brief}
 """`;
 }
 
-function deriveTitle(brief: string): string {
-  const t = clean(brief);
-  return t.length > 80 ? `${t.slice(0, 77)}...` : t;
+const TYPE_LABEL: Record<ContentType, string> = {
+  BLOG_POST: 'Blog post',
+  BLOG_OUTLINE: 'Blog outline',
+  META_TAGS: 'Meta tags',
+  SOCIAL_POST: 'Social post',
+  WEBSITE_COPY: 'Website copy',
+  PRODUCT_DESCRIPTION: 'Product description',
+  CONTENT_BRIEF: 'Content brief',
+  EMAIL: 'Email',
+  AD_COPY: 'Ad copy',
+  SEO_BRIEF: 'SEO brief',
+  OTHER: 'Content',
+};
+
+// "Social post: Instagram post about our teeth whitening offer"
+function deriveTitle(brief: string, type: ContentType): string {
+  let topic = clean(brief).replace(
+    /^(please\s+)?(write|create|draft|make|generate|prepare)\s+(me\s+)?(an?\s+|the\s+)?(short\s+|long\s+|detailed\s+)?/i,
+    ''
+  );
+  topic = (topic.split(/[.!?:\n]/)[0] ?? '').trim();
+  if (topic.length > 60) topic = `${topic.slice(0, 60).replace(/\s+\S*$/, '')}...`;
+  if (topic) topic = topic.charAt(0).toUpperCase() + topic.slice(1);
+  return topic ? `${TYPE_LABEL[type]}: ${topic}` : TYPE_LABEL[type];
 }
 
 export interface GenerateDraftInput {
@@ -192,7 +215,7 @@ export async function generateDraft(input: GenerateDraftInput): Promise<Generate
 
   const draft = await createDraft(input.agencyId, input.userId, {
     clientId: input.clientId,
-    title: (input.title?.trim() || deriveTitle(brief)).slice(0, 200),
+    title: (input.title?.trim() || deriveTitle(brief, input.contentType)).slice(0, 200),
     contentType: input.contentType,
     prompt: brief,
     body: result.text,
@@ -203,5 +226,8 @@ export async function generateDraft(input: GenerateDraftInput): Promise<Generate
     outputTokens: result.outputTokens,
   });
 
-  return { draft, truncated: result.truncated, usedKnowledge: hits.length > 0 };
+  const factCheck = await runFactCheck({ agencyId: input.agencyId, clientId: input.clientId, body: draft.body });
+  const checked = factCheck ? ((await setDraftFactCheck(input.agencyId, draft.id, factCheck)) ?? draft) : draft;
+
+  return { draft: checked, truncated: result.truncated, usedKnowledge: hits.length > 0 };
 }

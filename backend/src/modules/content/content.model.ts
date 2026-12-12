@@ -1,4 +1,4 @@
-import { pool } from '../../database/pool.js';
+﻿import { pool } from '../../database/pool.js';
 
 export type ContentType =
   | 'BLOG_POST'
@@ -31,6 +31,19 @@ export interface DraftMeta {
   brandVoice?: string;
 }
 
+export interface FactIssue {
+  claim: string;
+  problem: string;
+  severity: 'HIGH' | 'MEDIUM' | 'LOW';
+}
+
+export interface DraftFactCheck {
+  status: 'CLEAN' | 'NEEDS_REVIEW';
+  issues: FactIssue[];
+  checkedAt: string;
+  model: string;
+}
+
 export interface DraftRecord {
   id: string;
   clientId: string;
@@ -42,6 +55,7 @@ export interface DraftRecord {
   status: string;
   sources: DraftSource[];
   meta: DraftMeta;
+  factCheck: DraftFactCheck | null;
   model: string | null;
   inputTokens: number | null;
   outputTokens: number | null;
@@ -50,7 +64,7 @@ export interface DraftRecord {
   updatedAt: Date;
 }
 
-const COLUMNS = `id, "clientId", "createdByUserId", title, "contentType", prompt, body, status, sources, meta,
+const COLUMNS = `id, "clientId", "createdByUserId", title, "contentType", prompt, body, status, sources, meta, "factCheck",
   model, "inputTokens", "outputTokens", version, "createdAt", "updatedAt"`;
 
 export interface ClientContext {
@@ -168,4 +182,18 @@ export async function archiveDraft(agencyId: string, draftId: string): Promise<b
     [agencyId, draftId]
   );
   return (result.rowCount ?? 0) > 0;
+}
+
+export async function setDraftFactCheck(
+  agencyId: string,
+  draftId: string,
+  factCheck: DraftFactCheck
+): Promise<DraftRecord | null> {
+  const { rows } = await pool.query<DraftRecord>(
+    `UPDATE "ContentDraft" SET "factCheck" = $3::jsonb
+      WHERE id = $2 AND "agencyId" = $1
+      RETURNING ${COLUMNS}`,
+    [agencyId, draftId, JSON.stringify(factCheck)]
+  );
+  return rows[0] ?? null;
 }

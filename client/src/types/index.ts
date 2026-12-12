@@ -1,4 +1,4 @@
-export type ClientStatus = 'active' | 'onboarding' | 'paused';
+﻿export type ClientStatus = 'active' | 'onboarding' | 'paused';
 
 export type ClientIndustry =
   | 'Healthcare'
@@ -96,6 +96,8 @@ export interface GeneratedContentItem {
   updatedAt: string;
   status: 'draft' | 'in_review' | 'approved' | 'rejected';
   sources?: Array<{ fileName: string; chunkIndex: number; score: number; excerpt: string }>;
+
+  factCheck?: { status: 'CLEAN' | 'NEEDS_REVIEW'; issues: Array<{ claim: string; problem: string; severity: 'HIGH' | 'MEDIUM' | 'LOW' }>; checkedAt: string } | null;
 }
 
 export interface WorkflowStep {
