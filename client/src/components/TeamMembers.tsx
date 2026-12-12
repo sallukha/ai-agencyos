@@ -141,7 +141,7 @@ export function TeamMembers() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="Member ka email (naye user ko invite email jayega)"
+            placeholder="Member's Email (An invitation email will be sent to the new user)"
             aria-label="Member email"
             className="flex-1 h-9 px-3 rounded-lg border border-[#E5E7EB] bg-white text-xs"
           />
