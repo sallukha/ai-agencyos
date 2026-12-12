@@ -172,7 +172,6 @@ export function ContentStudioPage() {
         clientId: selectedClient.id,
         brief,
         contentType,
-        title: topic.trim().slice(0, 200),
         options: {
           targetKeyword: topic.trim(),
           audience: audience.trim(),

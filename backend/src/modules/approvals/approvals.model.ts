@@ -1,4 +1,4 @@
-import type { PoolClient } from 'pg';
+﻿import type { PoolClient } from 'pg';
 import { pool } from '../../database/pool.js';
 
 export type ApprovalStatus = 'PENDING' | 'APPROVED' | 'CHANGES_REQUESTED' | 'REJECTED' | 'CANCELLED';
@@ -14,6 +14,7 @@ export interface ApprovalRecord {
   contentType: string;
   body: string;
   meta: Record<string, unknown>;
+  factCheck: unknown | null;
   draftVersion: number;
   decidedByUserId: string | null;
   decidedByName: string | null;
@@ -34,7 +35,7 @@ export interface ApprovalEventRecord {
 }
 
 const SELECT = `SELECT a.id, a."clientId", a."draftId", a."submittedByUserId", su.name AS "submittedByName",
-    a.status, a.title, a."contentType", a.body, a.meta, a."draftVersion",
+    a.status, a.title, a."contentType", a.body, a.meta, a."factCheck", a."draftVersion",
     a."decidedByUserId", du.name AS "decidedByName", a."decidedAt", a."decisionComment",
     a."selfApproved", a."createdAt", a."updatedAt"
   FROM "Approval" a
@@ -125,8 +126,8 @@ export async function submitDraftForApproval(
 
     const inserted = await client.query<{ id: string }>(
       `INSERT INTO "Approval"
-         ("agencyId", "clientId", "draftId", "submittedByUserId", title, "contentType", body, meta, "draftVersion")
-       SELECT "agencyId", "clientId", id, $3, title, "contentType", body, meta, version
+         ("agencyId", "clientId", "draftId", "submittedByUserId", title, "contentType", body, meta, "factCheck", "draftVersion")
+       SELECT "agencyId", "clientId", id, $3, title, "contentType", body, meta, "factCheck", version
          FROM "ContentDraft" WHERE id = $2 AND "agencyId" = $1
        RETURNING id`,
       [agencyId, draftId, userId]

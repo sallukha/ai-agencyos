@@ -354,3 +354,6 @@ CREATE INDEX IF NOT EXISTS "MemberRoleGrant_agency_user_idx"
 
 -- ===== Step 11A: fact-check =====
 ALTER TABLE "ContentDraft" ADD COLUMN IF NOT EXISTS "factCheck" JSONB;
+
+-- ===== Step 11C: approval ke saath fact-check ki copy =====
+ALTER TABLE "Approval" ADD COLUMN IF NOT EXISTS "factCheck" JSONB;

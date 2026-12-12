@@ -148,6 +148,7 @@ export interface ApprovalItem {
   submittedByUserId?: string;
   decidedByName?: string;
   selfApproved?: boolean;
+  factCheck?: { status: 'CLEAN' | 'NEEDS_REVIEW'; issues: Array<{ claim: string; problem: string; severity: 'HIGH' | 'MEDIUM' | 'LOW' }>; checkedAt: string } | null;
 }
 
 export interface ActivityItem {

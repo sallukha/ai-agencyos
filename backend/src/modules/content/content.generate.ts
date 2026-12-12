@@ -135,7 +135,7 @@ const TYPE_LABEL: Record<ContentType, string> = {
 
 // "Social post: Instagram post about our teeth whitening offer"
 function deriveTitle(brief: string, type: ContentType): string {
-  let topic = clean(brief).replace(
+  let topic = clean(brief.split('\n')[0].replace(/^topic:\s*/i, '')).replace(
     /^(please\s+)?(write|create|draft|make|generate|prepare)\s+(me\s+)?(an?\s+|the\s+)?(short\s+|long\s+|detailed\s+)?/i,
     ''
   );

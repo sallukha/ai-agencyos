@@ -14,6 +14,7 @@ type ApiApproval = {
   contentType: string;
   body: string;
   meta: { seoTitle?: string; seoDescription?: string };
+  factCheck?: ApprovalItem['factCheck'];
   draftVersion: number;
   decidedByUserId: string | null;
   decidedByName: string | null;
@@ -74,6 +75,7 @@ function toItem(approval: ApiApproval, events: ApiEvent[] = []): ApprovalItem {
     submittedByUserId: approval.submittedByUserId,
     decidedByName: approval.decidedByName ?? undefined,
     selfApproved: approval.selfApproved,
+    factCheck: approval.factCheck ?? null,
   };
 }
 

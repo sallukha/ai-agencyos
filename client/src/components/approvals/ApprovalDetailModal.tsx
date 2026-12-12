@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
+import FactCheckPanel from '../FactCheckPanel';
 import { CheckCircle2, AlertCircle, History, XCircle, Ban, Loader2 } from 'lucide-react';
 import type { ApprovalItem } from '../../types';
 import type { DecisionAction } from '../../utils/approvalsApi';
@@ -151,6 +152,8 @@ export function ApprovalDetailModal({
               )}
             </div>
           )}
+
+          <FactCheckPanel factCheck={item.factCheck} />
 
           <div className="p-5 rounded-xl border border-[#E5E7EB] bg-white max-h-[380px] overflow-y-auto whitespace-pre-wrap text-sm text-[#1F2937] leading-relaxed">
             {item.content}
