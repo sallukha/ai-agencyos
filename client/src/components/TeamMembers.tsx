@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+﻿import { useEffect, useState, type FormEvent } from 'react';
 import { apiRequest } from '../utils/api';
 
 type Member = {
@@ -34,6 +34,8 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Could not update team members.';
 }
 
+type Invite = { id: string; email: string; role: string; expiresAt: string; expired: boolean; invitedByName: string };
+
 export function TeamMembers() {
   const [agencyId, setAgencyId] = useState('');
   const [myRole, setMyRole] = useState('');
@@ -41,6 +43,8 @@ export function TeamMembers() {
   const [email, setEmail] = useState('');
   const [role, setRole] = useState('EDITOR');
   const [message, setMessage] = useState('');
+  const [notice, setNotice] = useState('');
+  const [invites, setInvites] = useState<Invite[]>([]);
 
   const [tempFor, setTempFor] = useState<string | null>(null);
   const [tempRole, setTempRole] = useState('ADMIN');
@@ -49,6 +53,12 @@ export function TeamMembers() {
   async function load(id: string) {
     const data = await apiRequest<{ members: Member[] }>(`/agencies/${id}/members`);
     setMembers(data.members);
+    try {
+      const pending = await apiRequest<{ invites: Invite[] }>(`/agencies/${id}/members/invites`);
+      setInvites(pending.invites);
+    } catch {
+      setInvites([]); // pending list sirf Owner ko milti hai
+    }
   }
 
   useEffect(() => {
@@ -79,7 +89,9 @@ export function TeamMembers() {
   function add(event: FormEvent) {
     event.preventDefault();
     void run(async () => {
-      await apiRequest(`/agencies/${agencyId}/members`, 'POST', { email, role });
+      setNotice('');
+      const result = await apiRequest<{ invited?: boolean }>(`/agencies/${agencyId}/members`, 'POST', { email, role });
+      setNotice(result?.invited ? `Invitation sent to ${email}.` : `${email} added to the team.`);
       setEmail('');
     });
   }
@@ -105,6 +117,16 @@ export function TeamMembers() {
     void run(() => apiRequest(`/agencies/${agencyId}/members/${member.userId}/temp-role`, 'DELETE'));
   }
 
+  function resendInvite(inviteId: string) {
+    void run(async () => {
+      await apiRequest(`/agencies/${agencyId}/members/invites/${inviteId}/resend`, 'POST', {});
+      setNotice('Invitation sent again.');
+    });
+  }
+
+  function cancelInvite(inviteId: string) {
+    void run(() => apiRequest(`/agencies/${agencyId}/members/invites/${inviteId}`, 'DELETE'));
+  }
   const isOwner = myRole === 'OWNER';
 
   return (
@@ -119,7 +141,7 @@ export function TeamMembers() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="Member ka email (signup ho chuka ho)"
+            placeholder="Member ka email (naye user ko invite email jayega)"
             aria-label="Member email"
             className="flex-1 h-9 px-3 rounded-lg border border-[#E5E7EB] bg-white text-xs"
           />
@@ -135,6 +157,46 @@ export function TeamMembers() {
             Add
           </button>
         </form>
+      )}
+      {notice && (
+        <p role="status" className="text-xs font-medium text-[#0F766E] bg-[#F0FDFA] rounded-lg px-3 py-2">
+          {notice}
+        </p>
+      )}
+      {isOwner && invites.length > 0 && (
+        <div className="rounded-xl border border-[#E5E7EB] bg-white">
+          <p className="px-4 py-2.5 text-xs font-semibold text-[#111827] border-b border-[#E5E7EB]">
+            Pending invitations ({invites.length})
+          </p>
+          <ul className="divide-y divide-[#E5E7EB]">
+            {invites.map((invite) => (
+              <li key={invite.id} className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-[#111827] truncate">{invite.email}</p>
+                  <p className="text-xs text-[#64748B]">
+                    {invite.role} - {invite.expired ? 'Expired' : `Expires ${new Date(invite.expiresAt).toLocaleDateString()}`} - Invited by {invite.invitedByName}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => resendInvite(invite.id)}
+                    className="h-8 px-3 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] text-xs font-medium text-[#111827]"
+                  >
+                    Resend
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => cancelInvite(invite.id)}
+                    className="h-8 px-3 rounded-lg border border-[#FECACA] bg-white hover:bg-[#FEF2F2] text-xs font-medium text-[#B91C1C]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {message && <p className="text-sm text-red-600">{message}</p>}
       <div className="divide-y divide-[#F1F5F9]">

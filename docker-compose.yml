@@ -1,4 +1,4 @@
-name: agencyos
+﻿name: agencyos
 
 services:
   postgres:
@@ -32,6 +32,12 @@ services:
       UPLOAD_DIR: /app/uploads # NEW
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-10} # NEW
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
     volumes:
       - uploads-data:/app/uploads # NEW
     depends_on:

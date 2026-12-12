@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+﻿import { useState, type FormEvent } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff, LoaderCircle, Sparkles, CheckCircle2, AlertCircle } from 'lucide-react';
 import { authRequest } from '../utils/auth';
 
@@ -12,6 +12,9 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const inviteToken = searchParams.get('invite');
+  const invitePath = inviteToken ? `/invite?token=${encodeURIComponent(inviteToken)}` : null;
 
   async function submit(event: FormEvent) {
     event.preventDefault(); setMessage(null);
@@ -22,7 +25,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
     try {
       await authRequest(signup ? 'signup' : 'login', signup ? { name: name.trim(), email: email.trim(), password } : { email: email.trim(), password });
       setMessage({ text: signup ? 'Your account is ready. Welcome to AgencyOS!' : 'You’re signed in. Welcome back!', ok: true });
-      window.setTimeout(() => navigate('/'), 700);
+      window.setTimeout(() => navigate(invitePath ?? '/'), 700);
     } catch (error) {
       setMessage({ text: error instanceof Error ? error.message : 'Unable to sign in. Please try again.', ok: false });
     } finally { setBusy(false); }
@@ -47,9 +50,10 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
             {signup && <label className="block"><span className="block text-sm font-medium text-[#334155] mb-2">Full name</span><input autoComplete="name" required minLength={2} maxLength={80} value={name} onChange={e=>setName(e.target.value)} placeholder="Your name" className="auth-input"/></label>}
             <label className="block"><span className="block text-sm font-medium text-[#334155] mb-2">Work email</span><input autoComplete="email" type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@company.com" className="auth-input"/></label>
             <label className="block"><span className="block text-sm font-medium text-[#334155] mb-2">Password</span><span className="relative block"><input autoComplete={signup ? 'new-password' : 'current-password'} type={visible ? 'text' : 'password'} required minLength={signup ? 8 : 1} maxLength={128} value={password} onChange={e=>setPassword(e.target.value)} placeholder={signup ? 'At least 8 characters' : 'Enter your password'} className="auth-input pr-12"/><button type="button" onClick={()=>setVisible(v=>!v)} aria-label={visible ? 'Hide password' : 'Show password'} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[#64748B] hover:text-[#111827]">{visible ? <EyeOff size={18}/> : <Eye size={18}/>}</button></span>{signup && <span className="block text-xs text-[#94A3B8] mt-2">Use at least 8 characters.</span>}</label>
+            {!signup && <div className="text-right -mt-2"><Link to="/forgot-password" className="text-sm font-medium text-[#635BFF] hover:text-[#5248E5]">Forgot password?</Link></div>}
             <button disabled={busy} className="w-full h-12 rounded-xl bg-[#635BFF] hover:bg-[#5248E5] disabled:opacity-70 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors">{busy && <LoaderCircle size={17} className="animate-spin"/>}{busy ? (signup ? 'Creating account…' : 'Signing in…') : (signup ? 'Create account' : 'Sign in')}</button>
           </form>
-          <p className="text-center text-sm text-[#64748B] mt-7">{signup ? 'Already have an account?' : 'New to AgencyOS?'} <Link to={signup ? '/login' : '/signup'} className="font-semibold text-[#635BFF] hover:text-[#5248E5]">{signup ? 'Sign in' : 'Create an account'}</Link></p>
+          <p className="text-center text-sm text-[#64748B] mt-7">{signup ? 'Already have an account?' : 'New to AgencyOS?'} <Link to={`${signup ? '/login' : '/signup'}${inviteToken ? `?invite=${encodeURIComponent(inviteToken)}` : ''}`} className="font-semibold text-[#635BFF] hover:text-[#5248E5]">{signup ? 'Sign in' : 'Create an account'}</Link></p>
           <p className="text-center text-xs text-[#94A3B8] mt-10">By continuing, you agree to our Terms of Service and Privacy Policy.</p>
         </div>
       </div>

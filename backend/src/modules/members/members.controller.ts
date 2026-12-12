@@ -1,4 +1,4 @@
-import type { Request, Response, NextFunction } from 'express';
+﻿import type { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import {
   addMember,
@@ -8,6 +8,8 @@ import {
   removeMember,
   revokeTempRole,
 } from './members.model.js';
+import { createInvite } from './invites.model.js';
+import { emailInvite } from './invites.controller.js';
 
 declare global {
   namespace Express {
@@ -39,7 +41,12 @@ export async function add(req: Request, res: Response, next: NextFunction) {
     const parsed = addSchema.safeParse(req.body);
     if (!parsed.success) return invalid(res, parsed.error);
     const result = await addMember(req.agencyId!, parsed.data.email.toLowerCase(), parsed.data.role);
-    if (result === 'no-user') return res.status(404).json({ error: { message: 'No account with this email. Ask them to sign up first.' } });
+    if (result === 'no-user') {
+      const email = parsed.data.email.toLowerCase();
+      const token = await createInvite(req.agencyId!, email, parsed.data.role, req.userId!);
+      await emailInvite(req.agencyId!, req.userId!, email, parsed.data.role, token);
+      return res.status(201).json({ data: { message: 'Invitation sent.', invited: true } });
+    }
     if (result === 'exists') return res.status(409).json({ error: { message: 'This user is already a member.' } });
     return res.status(201).json({ data: { message: 'Member added.' } });
   } catch (error) { return next(error); }

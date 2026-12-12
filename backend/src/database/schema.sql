@@ -357,3 +357,31 @@ ALTER TABLE "ContentDraft" ADD COLUMN IF NOT EXISTS "factCheck" JSONB;
 
 -- ===== Step 11C: approval ke saath fact-check ki copy =====
 ALTER TABLE "Approval" ADD COLUMN IF NOT EXISTS "factCheck" JSONB;
+
+-- ===== Step 12A: password reset =====
+CREATE TABLE IF NOT EXISTS "PasswordResetToken" (
+  id          TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "userId"    TEXT NOT NULL REFERENCES "User" (id) ON DELETE CASCADE,
+  "tokenHash" TEXT NOT NULL UNIQUE,
+  "expiresAt" TIMESTAMPTZ NOT NULL,
+  "usedAt"    TIMESTAMPTZ,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS "PasswordResetToken_user_idx" ON "PasswordResetToken" ("userId");
+
+-- ===== Step 12B: email se team invite =====
+CREATE TABLE IF NOT EXISTS "AgencyInvite" (
+  id                TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId"        TEXT NOT NULL REFERENCES "Agency" (id) ON DELETE CASCADE,
+  email             VARCHAR(254) NOT NULL,
+  role              VARCHAR(20) NOT NULL CHECK (role IN ('ADMIN', 'EDITOR', 'APPROVER', 'VIEWER')),
+  "tokenHash"       TEXT NOT NULL UNIQUE,
+  "invitedByUserId" TEXT NOT NULL REFERENCES "User" (id),
+  "expiresAt"       TIMESTAMPTZ NOT NULL,
+  "acceptedAt"      TIMESTAMPTZ,
+  "revokedAt"       TIMESTAMPTZ,
+  "createdAt"       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+-- Ek email ka ek agency mein ek hi khula invite
+CREATE UNIQUE INDEX IF NOT EXISTS "AgencyInvite_one_open"
+  ON "AgencyInvite" ("agencyId", email) WHERE "acceptedAt" IS NULL AND "revokedAt" IS NULL;
