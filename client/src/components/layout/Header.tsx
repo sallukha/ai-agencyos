@@ -38,6 +38,13 @@ const ROUTE_META: Record<string, { title: string; parent?: string }> = {
   '/settings': { title: 'Settings' },
 };
 
+const NOTIF_LABEL: Record<string, string> = {
+  REVIEW_NEEDED: 'Review needed',
+  CHANGES_REQUESTED: 'Changes requested',
+  CLIENT_APPROVED: 'Client approved',
+  CLIENT_CHANGES_REQUESTED: 'Client asked for changes',
+};
+
 export function Header({
   onOpenMobileMenu,
   onOpenQuickCreate,
@@ -67,7 +74,7 @@ export function Header({
     return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
 
-  const { items: notifItems, count: unreadCount } = useNotifications();
+  const { items: notifItems, count: unreadCount, markRead } = useNotifications();
 
   // Dynamic breadcrumb & page title
   const clientMatch = location.pathname.match(/^\/clients\/(.+)$/);
@@ -225,7 +232,15 @@ export function Header({
             <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-xl border border-[#E5E7EB] shadow-lg overflow-hidden z-40">
               <div className="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between">
                 <span className="text-sm font-semibold text-[#111827]">Notifications</span>
-                
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => void markRead(notifItems.filter((n) => !n.read).map((n) => n.key))}
+                    className="text-xs font-semibold text-[#635BFF] hover:text-[#5248E5]"
+                  >
+                    Mark all as read
+                  </button>
+                )}
               </div>
               <div className="max-h-80 overflow-y-auto divide-y divide-[#F1F5F9]">
                 {notifItems.length === 0 && (
@@ -235,17 +250,21 @@ export function Header({
                 )}
                 {notifItems.map((n) => (
                   <button
-                    key={n.type + '-' + n.approvalId}
+                    key={n.key}
                     type="button"
                     onClick={() => {
                       setNotifOpen(false);
-                      navigate('/approvals');
+                      void markRead([n.key]);
+                      navigate(`/approvals?open=${n.approvalId}`);
                     }}
-                    className="w-full px-4 py-3 text-left hover:bg-[#F8FAFC] transition-colors block"
+                    className={`w-full px-4 py-3 text-left hover:bg-[#F8FAFC] transition-colors block ${
+                      n.read ? 'opacity-60' : ''
+                    }`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-medium text-[#111827] leading-snug">
-                        {n.type === 'REVIEW_NEEDED' ? 'Review needed' : 'Changes requested'}
+                      <p className="text-sm font-medium text-[#111827] leading-snug flex items-center gap-2">
+                        {!n.read && <span className="h-2 w-2 rounded-full bg-[#635BFF] shrink-0" />}
+                        {NOTIF_LABEL[n.type] ?? 'Update'}
                       </p>
                       <span className="text-[11px] text-[#64748B] whitespace-nowrap shrink-0">
                         {timeAgo(n.happenedAt)}

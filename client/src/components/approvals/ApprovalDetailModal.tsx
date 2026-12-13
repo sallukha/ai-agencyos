@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import FactCheckPanel from '../FactCheckPanel';
-import { CheckCircle2, AlertCircle, History, XCircle, Ban, Loader2 } from 'lucide-react';
+import { CheckCircle2, AlertCircle, History, XCircle, Ban, Loader2, FilePenLine } from 'lucide-react';
 import type { ApprovalItem } from '../../types';
 import type { DecisionAction } from '../../utils/approvalsApi';
 import { Modal } from '../ui/Modal';
@@ -33,6 +34,7 @@ export function ApprovalDetailModal({
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const navigate = useNavigate();
 
   useEffect(() => {
     setNote('');
@@ -88,6 +90,17 @@ export function ApprovalDetailModal({
           >
             Close
           </button>
+
+          {(item.status === 'changes_requested' || item.status === 'cancelled') && (
+            <button
+              type="button"
+              onClick={() => navigate(`/content-studio?client=${item.clientId}&draft=${item.draftId}`)}
+              className="h-10 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-sm font-semibold inline-flex items-center gap-1.5"
+            >
+              <FilePenLine className="h-4 w-4" />
+              <span>Edit in Studio</span>
+            </button>
+          )}
 
           {canCancel && (
             <button
@@ -194,7 +207,13 @@ export function ApprovalDetailModal({
           )}
 
           {item.status === 'approved' && (
-            <ClientReviewPanel approvalId={item.id} content={item.content} factCheck={item.factCheck} />
+            <ClientReviewPanel
+              approvalId={item.id}
+              content={item.content}
+              factCheck={item.factCheck}
+              clientId={item.clientId}
+              draftId={item.draftId}
+            />
           )}
 
           {item.selfApproved && (

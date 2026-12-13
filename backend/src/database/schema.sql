@@ -421,3 +421,12 @@ CREATE UNIQUE INDEX IF NOT EXISTS "ClientReviewLink_one_open"
   ON "ClientReviewLink" ("approvalId") WHERE "decidedAt" IS NULL AND "revokedAt" IS NULL;
 CREATE INDEX IF NOT EXISTS "ClientReviewLink_approval_idx"
   ON "ClientReviewLink" ("approvalId", "createdAt" DESC);
+
+-- ===== Step 13D: notification read state =====
+CREATE TABLE IF NOT EXISTS "NotificationRead" (
+  "userId"          TEXT NOT NULL REFERENCES "User" (id) ON DELETE CASCADE,
+  "agencyId"        TEXT NOT NULL REFERENCES "Agency" (id) ON DELETE CASCADE,
+  "notificationKey" TEXT NOT NULL,
+  "readAt"          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY ("userId", "agencyId", "notificationKey")
+);

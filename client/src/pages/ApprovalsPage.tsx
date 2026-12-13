@@ -1,5 +1,5 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CheckSquare, ArrowUpRight, FilePenLine } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useToast } from '../context/ToastContext';
@@ -30,6 +30,8 @@ const errorText = (error: unknown) => (error instanceof Error ? error.message : 
 
 export function ApprovalsPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const openId = searchParams.get('open');
   const { clients, getClientById } = useApp();
   const { addToast } = useToast();
 
@@ -115,6 +117,19 @@ export function ApprovalsPage() {
       setLoadingDetailId((current) => (current === item.id ? null : current));
     }
   };
+
+  // Notification se aaya link: sahi tab aur uska dialog khol do
+  useEffect(() => {
+    if (!openId || loading) return;
+    const item = approvals.find((approval) => approval.id === openId);
+    setSearchParams({}, { replace: true });
+    if (item) {
+      setActiveTab(item.status);
+      void openItem(item);
+    } else {
+      addToast({ title: 'Approval not found', description: 'It may have been removed.', variant: 'warning' });
+    }
+  }, [openId, loading, approvals]);
 
   const roles = access?.roles ?? [];
   const isOwner = roles.includes('OWNER');

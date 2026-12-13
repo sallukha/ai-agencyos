@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import type { ApprovalItem } from '../../types';
 import {
   cancelClientLinkApi,
@@ -12,6 +13,8 @@ interface ClientReviewPanelProps {
   approvalId: string;
   content: string;
   factCheck: ApprovalItem['factCheck'];
+  clientId: string;
+  draftId?: string;
 }
 
 function formatDate(iso: string | null): string {
@@ -39,7 +42,8 @@ function findWarnings(content: string, factCheck: ApprovalItem['factCheck']): st
   return warnings;
 }
 
-export function ClientReviewPanel({ approvalId, content, factCheck }: ClientReviewPanelProps) {
+export function ClientReviewPanel({ approvalId, content, factCheck, clientId, draftId }: ClientReviewPanelProps) {
+  const navigate = useNavigate();
   const [review, setReview] = useState<ClientReview | null>(null);
   const [share, setShare] = useState<{ link: string; expiresAt: string } | null>(null);
   const [confirm, setConfirm] = useState(false);
@@ -228,6 +232,15 @@ export function ClientReviewPanel({ approvalId, content, factCheck }: ClientRevi
               className="h-8 px-3 rounded-lg border border-red-200 bg-white hover:bg-red-50 disabled:opacity-60 text-[#DC2626] text-xs font-medium"
             >
               Cancel link
+            </button>
+          )}
+          {status === 'CHANGES_REQUESTED' && draftId && (
+            <button
+              type="button"
+              onClick={() => navigate(`/content-studio?client=${clientId}&draft=${draftId}`)}
+              className="h-8 px-3 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#111827]"
+            >
+              Edit in Studio
             </button>
           )}
         </div>

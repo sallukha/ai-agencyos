@@ -33,12 +33,18 @@ export async function createClientLink(
   approvalId: string,
 ): Promise<CreateLinkResult> {
   return withTransaction(async (client): Promise<CreateLinkResult> => {
-    const found = await client.query<{ status: string }>(
-      `SELECT status FROM "Approval" WHERE id = $2 AND "agencyId" = $1 FOR UPDATE`,
+    const found = await client.query<{ status: string; draftStatus: string | null }>(
+      `SELECT a.status, d.status AS "draftStatus"
+         FROM "Approval" a
+         LEFT JOIN "ContentDraft" d ON d.id = a."draftId" AND d."agencyId" = a."agencyId"
+        WHERE a.id = $2 AND a."agencyId" = $1
+          FOR UPDATE OF a`,
       [agencyId, approvalId],
     );
     if (!found.rows[0]) return { kind: 'not_found' };
-    if (found.rows[0].status !== 'APPROVED') return { kind: 'not_approved' };
+    if (found.rows[0].status !== 'APPROVED' || found.rows[0].draftStatus !== 'APPROVED') {
+      return { kind: 'not_approved' };
+    }
 
     await client.query(
       `UPDATE "ClientReviewLink" SET "revokedAt" = now()
@@ -174,6 +180,14 @@ export async function decideByToken(input: {
         comment,
       ],
     );
+    if (action === 'REQUEST_CHANGES') {
+      await client.query(
+        `UPDATE "ContentDraft" SET status = 'DRAFT', "updatedAt" = now()
+          WHERE "agencyId" = $1 AND status = 'APPROVED'
+            AND id = (SELECT "draftId" FROM "Approval" WHERE id = $2 AND "agencyId" = $1)`,
+        [link.agencyId, link.approvalId],
+      );
+    }
     return { kind: 'ok' };
   });
 }
