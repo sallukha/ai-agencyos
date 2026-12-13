@@ -10,6 +10,10 @@ import {
   revokeInvite,
 } from './invites.model.js';
 
+export function inviteLink(token: string): string {
+  return `${appUrl()}/invite?token=${token}`;
+}
+
 const tokenSchema = z.object({ token: z.string().min(32).max(128) });
 
 // Mail fail ho to bhi invite bana rehta hai (owner "Resend" dabakar dobara bhej sakta hai)
@@ -22,7 +26,7 @@ export async function emailInvite(
 ): Promise<void> {
   try {
     const ctx = await inviteContext(agencyId, invitedByUserId);
-    const link = `${appUrl()}/invite?token=${token}`;
+    const link = inviteLink(token);
     await sendMail({
       to: email,
       subject: `You are invited to join ${ctx?.agencyName ?? 'an agency'} on AgencyOS`,
@@ -60,7 +64,7 @@ export async function resend(req: Request, res: Response, next: NextFunction) {
     const renewed = await renewInvite(req.agencyId!, String(req.params.inviteId));
     if (!renewed) return res.status(404).json({ error: { message: 'Invitation not found.' } });
     await emailInvite(req.agencyId!, req.userId!, renewed.email, renewed.role, renewed.token);
-    return res.json({ data: { message: 'Invitation sent again.' } });
+    return res.json({ data: { message: 'Invitation sent again.', link: inviteLink(renewed.token) } });
   } catch (error) {
     return next(error);
   }

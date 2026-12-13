@@ -45,6 +45,8 @@ export function TeamMembers() {
   const [message, setMessage] = useState('');
   const [notice, setNotice] = useState('');
   const [invites, setInvites] = useState<Invite[]>([]);
+  const [shareLink, setShareLink] = useState<{ email: string; link: string } | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const [tempFor, setTempFor] = useState<string | null>(null);
   const [tempRole, setTempRole] = useState('ADMIN');
@@ -90,8 +92,11 @@ export function TeamMembers() {
     event.preventDefault();
     void run(async () => {
       setNotice('');
-      const result = await apiRequest<{ invited?: boolean }>(`/agencies/${agencyId}/members`, 'POST', { email, role });
-      setNotice(result?.invited ? `Invitation sent to ${email}.` : `${email} added to the team.`);
+      setShareLink(null);
+      const invitedEmail = email;
+      const result = await apiRequest<{ invited?: boolean; link?: string }>(`/agencies/${agencyId}/members`, 'POST', { email, role });
+      setNotice(result?.invited ? `Invitation sent to ${invitedEmail}.` : `${invitedEmail} added to the team.`);
+      if (result?.link) setShareLink({ email: invitedEmail, link: result.link });
       setEmail('');
     });
   }
@@ -117,11 +122,22 @@ export function TeamMembers() {
     void run(() => apiRequest(`/agencies/${agencyId}/members/${member.userId}/temp-role`, 'DELETE'));
   }
 
-  function resendInvite(inviteId: string) {
+  function resendInvite(invite: Invite) {
     void run(async () => {
-      await apiRequest(`/agencies/${agencyId}/members/invites/${inviteId}/resend`, 'POST', {});
+      const result = await apiRequest<{ link?: string }>(`/agencies/${agencyId}/members/invites/${invite.id}/resend`, 'POST', {});
       setNotice('Invitation sent again.');
+      if (result?.link) setShareLink({ email: invite.email, link: result.link });
     });
+  }
+
+  async function copyLink(link: string) {
+    try {
+      await navigator.clipboard.writeText(link);
+    } catch {
+      window.prompt('Copy this link:', link);
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   }
 
   function cancelInvite(inviteId: string) {
@@ -163,6 +179,44 @@ export function TeamMembers() {
           {notice}
         </p>
       )}
+      {shareLink && (
+        <div className="rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] p-3 space-y-2">
+          <p className="text-xs font-semibold text-[#111827]">
+            Invite link for {shareLink.email} (valid 7 days, works once)
+          </p>
+          <input
+            readOnly
+            value={shareLink.link}
+            aria-label="Invite link"
+            onFocus={(e) => e.currentTarget.select()}
+            className="w-full h-9 px-3 rounded-lg border border-[#E5E7EB] bg-white text-xs"
+          />
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => void copyLink(shareLink.link)}
+              className="h-8 px-3 rounded-lg bg-[#635BFF] text-white text-xs font-semibold"
+            >
+              {copied ? 'Copied!' : 'Copy link'}
+            </button>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(`You are invited to join our agency on AgencyOS. Open this link and use ${shareLink.email} to sign up or sign in: ${shareLink.link}`)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="h-8 px-3 inline-flex items-center rounded-lg border border-[#E5E7EB] bg-white text-xs font-medium text-[#111827]"
+            >
+              Share on WhatsApp
+            </a>
+            <button
+              type="button"
+              onClick={() => setShareLink(null)}
+              className="h-8 px-3 rounded-lg text-xs text-[#64748B] hover:bg-white"
+            >
+              Hide
+            </button>
+          </div>
+        </div>
+      )}
       {isOwner && invites.length > 0 && (
         <div className="rounded-xl border border-[#E5E7EB] bg-white">
           <p className="px-4 py-2.5 text-xs font-semibold text-[#111827] border-b border-[#E5E7EB]">
@@ -180,7 +234,7 @@ export function TeamMembers() {
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    onClick={() => resendInvite(invite.id)}
+                    onClick={() => resendInvite(invite)}
                     className="h-8 px-3 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] text-xs font-medium text-[#111827]"
                   >
                     Resend

@@ -9,7 +9,7 @@ import {
   revokeTempRole,
 } from './members.model.js';
 import { createInvite } from './invites.model.js';
-import { emailInvite } from './invites.controller.js';
+import { emailInvite, inviteLink } from './invites.controller.js';
 
 declare global {
   namespace Express {
@@ -45,7 +45,7 @@ export async function add(req: Request, res: Response, next: NextFunction) {
       const email = parsed.data.email.toLowerCase();
       const token = await createInvite(req.agencyId!, email, parsed.data.role, req.userId!);
       await emailInvite(req.agencyId!, req.userId!, email, parsed.data.role, token);
-      return res.status(201).json({ data: { message: 'Invitation sent.', invited: true } });
+      return res.status(201).json({ data: { message: 'Invitation sent.', invited: true, link: inviteLink(token) } });
     }
     if (result === 'exists') return res.status(409).json({ error: { message: 'This user is already a member.' } });
     return res.status(201).json({ data: { message: 'Member added.' } });
