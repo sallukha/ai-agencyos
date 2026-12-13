@@ -29,7 +29,7 @@ export interface ApprovalEventRecord {
   id: string;
   action: string;
   comment: string | null;
-  actorUserId: string;
+  actorUserId: string | null;
   actorName: string | null;
   createdAt: Date;
 }
@@ -52,9 +52,10 @@ export async function getApproval(agencyId: string, approvalId: string): Promise
 
 export async function getApprovalEvents(agencyId: string, approvalId: string): Promise<ApprovalEventRecord[]> {
   const { rows } = await pool.query<ApprovalEventRecord>(
-    `SELECT e.id, e.action, e.comment, e."actorUserId", u.name AS "actorName", e."createdAt"
+    `SELECT e.id, e.action, e.comment, e."actorUserId",
+            COALESCE(u.name, e."actorLabel") AS "actorName", e."createdAt"
        FROM "ApprovalEvent" e
-       JOIN "User" u ON u.id = e."actorUserId"
+       LEFT JOIN "User" u ON u.id = e."actorUserId"
       WHERE e."agencyId" = $1 AND e."approvalId" = $2
       ORDER BY e."createdAt", e.id`,
     [agencyId, approvalId]

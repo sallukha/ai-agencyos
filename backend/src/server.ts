@@ -6,6 +6,7 @@ import { env } from './config/env.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { usersRouter } from './modules/users/users.routes.js';
 import { agenciesRouter } from './modules/agencies/agencies.routes.js'; // NEW
+import { reviewRouter } from './modules/approvals/review.routes.js';
 import { pool } from './database/pool.js';
 
 const app = express();
@@ -24,6 +25,7 @@ app.get('/health', async (_req, res) => {
 });
 app.use('/api/v1/auth', authRouter);
 app.use('/api/v1/agencies', agenciesRouter); // NEW
+app.use('/api/v1/review', reviewRouter); // public: client review link (bina login)
 app.use('/api/v1', usersRouter);
 app.use((_req, res) => res.status(404).json({ error: { message: 'Route not found.' } }));
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {

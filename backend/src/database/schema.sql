@@ -385,3 +385,39 @@ CREATE TABLE IF NOT EXISTS "AgencyInvite" (
 -- Ek email ka ek agency mein ek hi khula invite
 CREATE UNIQUE INDEX IF NOT EXISTS "AgencyInvite_one_open"
   ON "AgencyInvite" ("agencyId", email) WHERE "acceptedAt" IS NULL AND "revokedAt" IS NULL;
+
+-- ===== Step 13A: client review link (bina login approval) =====
+-- Client team member nahi hota, isliye uski action mein actorUserId khali rehta hai
+ALTER TABLE "ApprovalEvent" ALTER COLUMN "actorUserId" DROP NOT NULL;
+ALTER TABLE "ApprovalEvent" ADD COLUMN IF NOT EXISTS "actorLabel" TEXT;
+
+ALTER TABLE "ApprovalEvent" DROP CONSTRAINT IF EXISTS "ApprovalEvent_action_check";
+ALTER TABLE "ApprovalEvent" ADD CONSTRAINT "ApprovalEvent_action_check"
+  CHECK (action IN ('SUBMITTED','APPROVED','CHANGES_REQUESTED','REJECTED','CANCELLED','COMMENTED',
+                    'SENT_TO_CLIENT','CLIENT_APPROVED','CLIENT_CHANGES_REQUESTED'));
+
+ALTER TABLE "ApprovalEvent" DROP CONSTRAINT IF EXISTS "ApprovalEvent_actor_check";
+ALTER TABLE "ApprovalEvent" ADD CONSTRAINT "ApprovalEvent_actor_check"
+  CHECK ("actorUserId" IS NOT NULL OR action IN ('CLIENT_APPROVED','CLIENT_CHANGES_REQUESTED'));
+
+CREATE TABLE IF NOT EXISTS "ClientReviewLink" (
+  id                TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId"        TEXT NOT NULL,
+  "approvalId"      TEXT NOT NULL,
+  "tokenHash"       TEXT NOT NULL UNIQUE,
+  "createdByUserId" TEXT NOT NULL,
+  "expiresAt"       TIMESTAMPTZ NOT NULL,
+  decision          VARCHAR(20) CHECK (decision IN ('APPROVED','CHANGES_REQUESTED')),
+  "decisionComment" TEXT CHECK ("decisionComment" IS NULL OR char_length("decisionComment") <= 2000),
+  "decidedAt"       TIMESTAMPTZ,
+  "revokedAt"       TIMESTAMPTZ,
+  "createdAt"       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK ((decision IS NULL) = ("decidedAt" IS NULL)),
+  FOREIGN KEY ("approvalId", "agencyId") REFERENCES "Approval" (id, "agencyId"),
+  FOREIGN KEY ("agencyId", "createdByUserId") REFERENCES "AgencyMember" ("agencyId", "userId")
+);
+-- Ek approval ka ek hi khula link
+CREATE UNIQUE INDEX IF NOT EXISTS "ClientReviewLink_one_open"
+  ON "ClientReviewLink" ("approvalId") WHERE "decidedAt" IS NULL AND "revokedAt" IS NULL;
+CREATE INDEX IF NOT EXISTS "ClientReviewLink_approval_idx"
+  ON "ClientReviewLink" ("approvalId", "createdAt" DESC);

@@ -46,6 +46,9 @@ const ACTION_LABEL: Record<string, string> = {
   REJECTED: 'Rejected',
   CANCELLED: 'Cancelled',
   COMMENTED: 'Commented',
+  SENT_TO_CLIENT: 'Sent to client',
+  CLIENT_APPROVED: 'Client approved',
+  CLIENT_CHANGES_REQUESTED: 'Client requested changes',
 };
 
 function toVersions(events: ApiEvent[]): ApprovalVersion[] {
@@ -149,4 +152,24 @@ export async function fetchMyAccess(): Promise<{ userId: string; role: string; t
     // Permissions are the union of the normal role and any active temporary role.
     roles: tempRole ? [role, tempRole] : [role],
   };
+}
+
+export type ClientReview = {
+  status: 'NONE' | 'WAITING' | 'EXPIRED' | 'APPROVED' | 'CHANGES_REQUESTED';
+  expiresAt: string | null;
+  decidedAt: string | null;
+  comment: string | null;
+};
+
+export async function fetchClientReviewApi(approvalId: string): Promise<ClientReview> {
+  const data = await apiRequest<{ clientReview: ClientReview }>(`${await base()}/${approvalId}/client-review`);
+  return data.clientReview;
+}
+
+export async function sendToClientApi(approvalId: string): Promise<{ link: string; expiresAt: string }> {
+  return apiRequest<{ link: string; expiresAt: string }>(`${await base()}/${approvalId}/client-link`, 'POST', {});
+}
+
+export async function cancelClientLinkApi(approvalId: string): Promise<void> {
+  await apiRequest(`${await base()}/${approvalId}/client-link`, 'DELETE');
 }

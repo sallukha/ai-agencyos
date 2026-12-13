@@ -5,6 +5,7 @@ import type { ApprovalItem } from '../../types';
 import type { DecisionAction } from '../../utils/approvalsApi';
 import { Modal } from '../ui/Modal';
 import { StatusBadge } from '../ui/StatusBadge';
+import { ClientReviewPanel } from './ClientReviewPanel';
 
 interface ApprovalDetailModalProps {
   item: ApprovalItem | null;
@@ -190,6 +191,10 @@ export function ApprovalDetailModal({
                 {item.feedback}
               </div>
             )
+          )}
+
+          {item.status === 'approved' && (
+            <ClientReviewPanel approvalId={item.id} content={item.content} factCheck={item.factCheck} />
           )}
 
           {item.selfApproved && (

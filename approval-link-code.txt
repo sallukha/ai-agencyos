@@ -1,0 +1,844 @@
+﻿=== C:\Users\sallu\Downloads\ai-agencyos\backend\src\database\schema.sql ===
+-- AgencyOS auth schema (PostgreSQL)
+-- The old Prisma migration ledger is not used by this application.
+DROP TABLE IF EXISTS "_prisma_migrations";
+
+CREATE TABLE IF NOT EXISTS "User" (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  "passwordHash" TEXT NOT NULL,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "User_email_key" ON "User" (email);
+
+CREATE TABLE IF NOT EXISTS "RefreshSession" (
+  id TEXT PRIMARY KEY,
+  "tokenHash" TEXT NOT NULL UNIQUE,
+  "userId" TEXT NOT NULL REFERENCES "User" (id) ON DELETE CASCADE,
+  "expiresAt" TIMESTAMPTZ NOT NULL,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS "RefreshSession_userId_idx" ON "RefreshSession" ("userId");
+CREATE INDEX IF NOT EXISTS "RefreshSession_expiresAt_idx" ON "RefreshSession" ("expiresAt");
+
+-- ===== Step 1: Agencies and members =====
+CREATE TABLE IF NOT EXISTS "Agency" (
+  id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  name VARCHAR(160) NOT NULL,
+  slug VARCHAR(100) UNIQUE,
+  "logoUrl" TEXT,
+  website TEXT,
+  timezone VARCHAR(80) NOT NULL DEFAULT 'UTC',
+  settings JSONB NOT NULL DEFAULT '{}',
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  "archivedAt" TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS "AgencyMember" (
+  id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId" TEXT NOT NULL REFERENCES "Agency" (id),
+  "userId" TEXT NOT NULL REFERENCES "User" (id),
+  role TEXT NOT NULL CHECK (role IN ('OWNER','ADMIN','EDITOR','APPROVER','VIEWER')),
+  status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','INVITED','SUSPENDED','LEFT')),
+  "joinedAt" TIMESTAMPTZ DEFAULT NOW(),
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE ("agencyId", "userId")
+);
+
+CREATE INDEX IF NOT EXISTS "AgencyMember_userId_status_idx" ON "AgencyMember" ("userId", status);
+
+-- ===== Step 2: Clients =====
+CREATE TABLE IF NOT EXISTS "Client" (
+  id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId" TEXT NOT NULL REFERENCES "Agency" (id),
+  name VARCHAR(180) NOT NULL,
+  industry VARCHAR(120),
+  website TEXT,
+  description TEXT,
+  "brandVoice" TEXT,
+  services JSONB NOT NULL DEFAULT '[]',
+  "targetAudience" TEXT,
+  "brandSettings" JSONB NOT NULL DEFAULT '{}',
+  status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','ARCHIVED')),
+  "createdByUserId" TEXT NOT NULL,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  "archivedAt" TIMESTAMPTZ,
+  UNIQUE (id, "agencyId"),
+  FOREIGN KEY ("agencyId", "createdByUserId") REFERENCES "AgencyMember" ("agencyId", "userId")
+);
+
+CREATE INDEX IF NOT EXISTS "Client_agencyId_status_idx" ON "Client" ("agencyId", status);
+CREATE INDEX IF NOT EXISTS "Client_agencyId_createdAt_idx" ON "Client" ("agencyId", "createdAt");  
+
+
+
+-- ===== Step 2b: Client location and statuses =====
+ALTER TABLE "Client" ADD COLUMN IF NOT EXISTS location VARCHAR(120);
+ALTER TABLE "Client" DROP CONSTRAINT IF EXISTS "Client_status_check";
+ALTER TABLE "Client" ADD CONSTRAINT "Client_status_check"
+  CHECK (status IN ('ACTIVE','ONBOARDING','PAUSED','ARCHIVED'));
+
+
+  -- ===== Step 3: Documents =====
+CREATE TABLE IF NOT EXISTS "Document" (
+  id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId" TEXT NOT NULL,
+  "clientId" TEXT NOT NULL,
+  "uploadedByUserId" TEXT NOT NULL,
+  "fileName" VARCHAR(255) NOT NULL,
+  "mimeType" VARCHAR(120) NOT NULL,
+  "fileSizeBytes" BIGINT NOT NULL CHECK ("fileSizeBytes" >= 0),
+  "storageProvider" VARCHAR(40) NOT NULL,
+  "storageKey" TEXT NOT NULL UNIQUE,
+  checksum VARCHAR(128),
+  category VARCHAR(80),
+  status TEXT NOT NULL DEFAULT 'UPLOADED'
+    CHECK (status IN ('UPLOADED','QUEUED','PROCESSING','READY','FAILED','DELETING','DELETED')),
+  "errorCode" TEXT,
+  "errorMessage" TEXT,
+  "pageCount" INTEGER,
+  "lastIndexedAt" TIMESTAMPTZ,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (id, "clientId", "agencyId"),
+  FOREIGN KEY ("clientId", "agencyId") REFERENCES "Client" (id, "agencyId"),
+  FOREIGN KEY ("agencyId", "uploadedByUserId") REFERENCES "AgencyMember" ("agencyId", "userId")
+);
+
+CREATE INDEX IF NOT EXISTS "Document_agency_client_status_idx" ON "Document" ("agencyId", "clientId", status);
+CREATE INDEX IF NOT EXISTS "Document_client_createdAt_idx" ON "Document" ("clientId", "createdAt");
+
+
+-- ===== Step 4C: Document chunks + pgvector =====
+CREATE EXTENSION IF NOT EXISTS vector;
+
+CREATE TABLE IF NOT EXISTS "DocumentChunk" (
+  id               TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId"       TEXT NOT NULL,
+  "clientId"       TEXT NOT NULL,
+  "documentId"     TEXT NOT NULL,
+  "chunkIndex"     INTEGER NOT NULL CHECK ("chunkIndex" >= 0),
+  content          TEXT NOT NULL,
+  "tokenCount"     INTEGER,
+  embedding        vector(768),
+  "embeddingModel" VARCHAR(80),
+  "createdAt"      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE ("documentId", "chunkIndex"),
+  FOREIGN KEY ("documentId", "clientId", "agencyId")
+    REFERENCES "Document" (id, "clientId", "agencyId") ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS "DocumentChunk_agency_client_idx"
+  ON "DocumentChunk" ("agencyId", "clientId");
+
+CREATE INDEX IF NOT EXISTS "DocumentChunk_embedding_idx"
+  ON "DocumentChunk" USING hnsw (embedding vector_cosine_ops);  
+
+
+-- ===== Step 5B: Content drafts =====
+CREATE TABLE IF NOT EXISTS "ContentDraft" (
+  id                TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId"        TEXT NOT NULL,
+  "clientId"        TEXT NOT NULL,
+  "createdByUserId" TEXT NOT NULL,
+  title             VARCHAR(200) NOT NULL,
+  "contentType"     VARCHAR(30) NOT NULL DEFAULT 'OTHER'
+                    CHECK ("contentType" IN ('BLOG_POST','SOCIAL_POST','EMAIL','AD_COPY','SEO_BRIEF','OTHER')),
+  prompt            TEXT NOT NULL,
+  body              TEXT NOT NULL CHECK (char_length(body) <= 100000),
+  status            VARCHAR(30) NOT NULL DEFAULT 'DRAFT'
+                    CHECK (status IN ('DRAFT','PENDING_APPROVAL','APPROVED','REJECTED','ARCHIVED')),
+  sources           JSONB NOT NULL DEFAULT '[]'::jsonb,
+  model             VARCHAR(80),
+  "inputTokens"     INTEGER,
+  "outputTokens"    INTEGER,
+  version           INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1),
+  "createdAt"       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "updatedAt"       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "archivedAt"      TIMESTAMPTZ,
+  UNIQUE (id, "agencyId"),
+  FOREIGN KEY ("clientId", "agencyId") REFERENCES "Client" (id, "agencyId"),
+  FOREIGN KEY ("agencyId", "createdByUserId") REFERENCES "AgencyMember" ("agencyId", "userId")
+);
+
+CREATE INDEX IF NOT EXISTS "ContentDraft_agency_client_idx"
+  ON "ContentDraft" ("agencyId", "clientId", "createdAt" DESC);
+
+CREATE INDEX IF NOT EXISTS "ContentDraft_agency_status_idx"
+  ON "ContentDraft" ("agencyId", status);
+
+-- ===== Step 5E: studio ke liye ContentDraft =====
+ALTER TABLE "ContentDraft" ADD COLUMN IF NOT EXISTS meta JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+ALTER TABLE "ContentDraft" DROP CONSTRAINT IF EXISTS "ContentDraft_contentType_check";
+ALTER TABLE "ContentDraft" ADD CONSTRAINT "ContentDraft_contentType_check" CHECK ("contentType" IN (
+  'BLOG_POST','BLOG_OUTLINE','META_TAGS','SOCIAL_POST','WEBSITE_COPY','PRODUCT_DESCRIPTION',
+  'CONTENT_BRIEF','EMAIL','AD_COPY','SEO_BRIEF','OTHER'
+));
+
+
+
+
+-- ===== Step 6A: Approvals =====
+CREATE TABLE IF NOT EXISTS "Approval" (
+  id                  TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId"          TEXT NOT NULL,
+  "clientId"          TEXT NOT NULL,
+  "draftId"           TEXT NOT NULL,
+  "submittedByUserId" TEXT NOT NULL,
+  status              VARCHAR(30) NOT NULL DEFAULT 'PENDING'
+                      CHECK (status IN ('PENDING','APPROVED','CHANGES_REQUESTED','REJECTED','CANCELLED')),
+  -- Bhejte waqt ki copy: reviewer yahi dekhta hai
+  title               VARCHAR(200) NOT NULL,
+  "contentType"       VARCHAR(30) NOT NULL,
+  body                TEXT NOT NULL CHECK (char_length(body) <= 100000),
+  meta                JSONB NOT NULL DEFAULT '{}'::jsonb,
+  "draftVersion"      INTEGER NOT NULL CHECK ("draftVersion" >= 1),
+  "decidedByUserId"   TEXT,
+  "decidedAt"         TIMESTAMPTZ,
+  "decisionComment"   TEXT CHECK ("decisionComment" IS NULL OR char_length("decisionComment") <= 2000),
+  "selfApproved"      BOOLEAN NOT NULL DEFAULT false,
+  "createdAt"         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "updatedAt"         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (id, "agencyId"),
+  -- PENDING hai to faisla nahi hua; faisla hua hai to PENDING nahi
+  CHECK ((status = 'PENDING') = ("decidedAt" IS NULL)),
+  -- selfApproved sirf tab jab sach mein bhejne wale ne hi approve kiya
+  CHECK (NOT "selfApproved" OR (status = 'APPROVED' AND "decidedByUserId" = "submittedByUserId")),
+  FOREIGN KEY ("draftId", "agencyId") REFERENCES "ContentDraft" (id, "agencyId"),
+  FOREIGN KEY ("clientId", "agencyId") REFERENCES "Client" (id, "agencyId"),
+  FOREIGN KEY ("agencyId", "submittedByUserId") REFERENCES "AgencyMember" ("agencyId", "userId"),
+  FOREIGN KEY ("agencyId", "decidedByUserId") REFERENCES "AgencyMember" ("agencyId", "userId")
+);
+
+-- Ek draft ka ek hi round PENDING ho sakta hai
+CREATE UNIQUE INDEX IF NOT EXISTS "Approval_one_pending_per_draft"
+  ON "Approval" ("draftId") WHERE status = 'PENDING';
+
+CREATE INDEX IF NOT EXISTS "Approval_agency_status_idx"
+  ON "Approval" ("agencyId", status, "createdAt" DESC);
+
+CREATE INDEX IF NOT EXISTS "Approval_agency_client_idx"
+  ON "Approval" ("agencyId", "clientId");
+
+CREATE INDEX IF NOT EXISTS "Approval_draft_idx"
+  ON "Approval" ("draftId");
+
+-- Itihaas: sirf nayi rows jodte hain, purani kabhi badalte ya hatate nahi
+CREATE TABLE IF NOT EXISTS "ApprovalEvent" (
+  id            TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId"    TEXT NOT NULL,
+  "approvalId"  TEXT NOT NULL,
+  "actorUserId" TEXT NOT NULL,
+  action        VARCHAR(30) NOT NULL
+                CHECK (action IN ('SUBMITTED','APPROVED','CHANGES_REQUESTED','REJECTED','CANCELLED','COMMENTED')),
+  comment       TEXT CHECK (comment IS NULL OR char_length(comment) <= 2000),
+  "createdAt"   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  FOREIGN KEY ("approvalId", "agencyId") REFERENCES "Approval" (id, "agencyId"),
+  FOREIGN KEY ("agencyId", "actorUserId") REFERENCES "AgencyMember" ("agencyId", "userId")
+);
+
+CREATE INDEX IF NOT EXISTS "ApprovalEvent_approval_idx"
+  ON "ApprovalEvent" ("approvalId", "createdAt");
+
+
+
+  -- ===== Step 8A: AI Agents =====
+CREATE TABLE IF NOT EXISTS "Agent" (
+  id                TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId"        TEXT NOT NULL REFERENCES "Agency" (id),
+  name              VARCHAR(120) NOT NULL,
+  description       VARCHAR(500) NOT NULL DEFAULT '',
+  "templateKey"     VARCHAR(60),
+  "systemPrompt"    TEXT NOT NULL CHECK (char_length("systemPrompt") BETWEEN 10 AND 8000),
+  tools             JSONB NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(tools) = 'array'),
+  model             VARCHAR(80),
+  temperature       NUMERIC(3,2) NOT NULL DEFAULT 0.7 CHECK (temperature >= 0 AND temperature <= 2),
+  status            VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'
+                    CHECK (status IN ('ACTIVE','PAUSED','ARCHIVED')),
+  "createdByUserId" TEXT NOT NULL,
+  "createdAt"       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "updatedAt"       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "archivedAt"      TIMESTAMPTZ,
+  UNIQUE (id, "agencyId"),
+  FOREIGN KEY ("agencyId", "createdByUserId") REFERENCES "AgencyMember" ("agencyId", "userId")
+);
+
+-- Ek agency mein ek naam do active agents ka nahi
+CREATE UNIQUE INDEX IF NOT EXISTS "Agent_agency_name_unique"
+  ON "Agent" ("agencyId", lower(name)) WHERE "archivedAt" IS NULL;
+
+CREATE INDEX IF NOT EXISTS "Agent_agency_status_idx"
+  ON "Agent" ("agencyId", status);
+
+CREATE TABLE IF NOT EXISTS "AgentRun" (
+  id                   TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId"           TEXT NOT NULL,
+  "agentId"            TEXT NOT NULL,
+  "clientId"           TEXT NOT NULL,
+  "triggeredByUserId"  TEXT NOT NULL,
+  task                 TEXT NOT NULL CHECK (char_length(task) BETWEEN 3 AND 4000),
+  status               VARCHAR(20) NOT NULL DEFAULT 'QUEUED'
+                       CHECK (status IN ('QUEUED','RUNNING','SUCCEEDED','FAILED','CANCELLED')),
+  output               TEXT CHECK (output IS NULL OR char_length(output) <= 100000),
+  "draftId"            TEXT,
+  error                VARCHAR(1000),
+  model                VARCHAR(80),
+  "inputTokens"        INTEGER NOT NULL DEFAULT 0,
+  "outputTokens"       INTEGER NOT NULL DEFAULT 0,
+  "stepCount"          INTEGER NOT NULL DEFAULT 0,
+  "createdAt"          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "startedAt"          TIMESTAMPTZ,
+  "finishedAt"         TIMESTAMPTZ,
+  UNIQUE (id, "agencyId"),
+  FOREIGN KEY ("agentId", "agencyId") REFERENCES "Agent" (id, "agencyId"),
+  FOREIGN KEY ("clientId", "agencyId") REFERENCES "Client" (id, "agencyId"),
+  FOREIGN KEY ("agencyId", "triggeredByUserId") REFERENCES "AgencyMember" ("agencyId", "userId"),
+  FOREIGN KEY ("draftId", "agencyId") REFERENCES "ContentDraft" (id, "agencyId")
+);
+
+CREATE INDEX IF NOT EXISTS "AgentRun_agency_created_idx"
+  ON "AgentRun" ("agencyId", "createdAt" DESC);
+
+CREATE INDEX IF NOT EXISTS "AgentRun_agent_idx"
+  ON "AgentRun" ("agencyId", "agentId", "createdAt" DESC);
+
+CREATE INDEX IF NOT EXISTS "AgentRun_agency_status_idx"
+  ON "AgentRun" ("agencyId", status);
+
+-- Har run ka step-by-step log (append-only, app level)
+CREATE TABLE IF NOT EXISTS "AgentRunStep" (
+  id             TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId"     TEXT NOT NULL,
+  "runId"        TEXT NOT NULL,
+  "stepIndex"    INTEGER NOT NULL CHECK ("stepIndex" >= 0),
+  type           VARCHAR(20) NOT NULL CHECK (type IN ('MODEL','TOOL','ERROR')),
+  "toolName"     VARCHAR(60),
+  args           JSONB,
+  content        TEXT CHECK (content IS NULL OR char_length(content) <= 20000),
+  "inputTokens"  INTEGER NOT NULL DEFAULT 0,
+  "outputTokens" INTEGER NOT NULL DEFAULT 0,
+  "createdAt"    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE ("runId", "stepIndex"),
+  FOREIGN KEY ("runId", "agencyId") REFERENCES "AgentRun" (id, "agencyId") ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS "AgentRunStep_run_idx"
+  ON "AgentRunStep" ("agencyId", "runId", "stepIndex");
+-- ===== Step 9: temporary role grants =====
+ALTER TABLE "AgencyMember" ADD COLUMN IF NOT EXISTS "tempRole" TEXT
+  CHECK ("tempRole" IN ('ADMIN','EDITOR','APPROVER','VIEWER'));
+ALTER TABLE "AgencyMember" ADD COLUMN IF NOT EXISTS "tempRoleExpiresAt" TIMESTAMPTZ;
+ALTER TABLE "AgencyMember" ADD COLUMN IF NOT EXISTS "tempRoleGrantedByUserId" TEXT;
+ALTER TABLE "AgencyMember" ADD COLUMN IF NOT EXISTS "tempRoleGrantedAt" TIMESTAMPTZ;
+
+CREATE TABLE IF NOT EXISTS "MemberRoleGrant" (
+  id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId" TEXT NOT NULL REFERENCES "Agency" (id),
+  "userId" TEXT NOT NULL REFERENCES "User" (id),
+  "grantedByUserId" TEXT NOT NULL REFERENCES "User" (id),
+  role TEXT NOT NULL CHECK (role IN ('ADMIN','EDITOR','APPROVER','VIEWER')),
+  action TEXT NOT NULL CHECK (action IN ('GRANTED','REVOKED')),
+  "expiresAt" TIMESTAMPTZ,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS "MemberRoleGrant_agency_user_idx"
+  ON "MemberRoleGrant" ("agencyId", "userId", "createdAt");
+
+-- ===== Step 11A: fact-check =====
+ALTER TABLE "ContentDraft" ADD COLUMN IF NOT EXISTS "factCheck" JSONB;
+
+-- ===== Step 11C: approval ke saath fact-check ki copy =====
+ALTER TABLE "Approval" ADD COLUMN IF NOT EXISTS "factCheck" JSONB;
+
+-- ===== Step 12A: password reset =====
+CREATE TABLE IF NOT EXISTS "PasswordResetToken" (
+  id          TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "userId"    TEXT NOT NULL REFERENCES "User" (id) ON DELETE CASCADE,
+  "tokenHash" TEXT NOT NULL UNIQUE,
+  "expiresAt" TIMESTAMPTZ NOT NULL,
+  "usedAt"    TIMESTAMPTZ,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS "PasswordResetToken_user_idx" ON "PasswordResetToken" ("userId");
+
+-- ===== Step 12B: email se team invite =====
+CREATE TABLE IF NOT EXISTS "AgencyInvite" (
+  id                TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId"        TEXT NOT NULL REFERENCES "Agency" (id) ON DELETE CASCADE,
+  email             VARCHAR(254) NOT NULL,
+  role              VARCHAR(20) NOT NULL CHECK (role IN ('ADMIN', 'EDITOR', 'APPROVER', 'VIEWER')),
+  "tokenHash"       TEXT NOT NULL UNIQUE,
+  "invitedByUserId" TEXT NOT NULL REFERENCES "User" (id),
+  "expiresAt"       TIMESTAMPTZ NOT NULL,
+  "acceptedAt"      TIMESTAMPTZ,
+  "revokedAt"       TIMESTAMPTZ,
+  "createdAt"       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+-- Ek email ka ek agency mein ek hi khula invite
+CREATE UNIQUE INDEX IF NOT EXISTS "AgencyInvite_one_open"
+  ON "AgencyInvite" ("agencyId", email) WHERE "acceptedAt" IS NULL AND "revokedAt" IS NULL;
+=== backend\src\modules\approvals\approvals.routes.ts ===
+import { Router } from 'express';
+import { requireRole } from '../../middleware/agency.js';
+import { cancel, decide, get, list, submit } from './approvals.controller.js';
+
+export const approvalsRouter = Router();
+
+approvalsRouter.get('/', list);
+approvalsRouter.post('/', requireRole('OWNER', 'ADMIN', 'EDITOR'), submit);
+approvalsRouter.get('/:approvalId', get);
+approvalsRouter.post('/:approvalId/decision', requireRole('OWNER', 'ADMIN', 'APPROVER'), decide);
+approvalsRouter.post('/:approvalId/cancel', cancel);
+=== backend\src\modules\approvals\approvals.model.ts ===
+import type { PoolClient } from 'pg';
+import { pool } from '../../database/pool.js';
+
+export type ApprovalStatus = 'PENDING' | 'APPROVED' | 'CHANGES_REQUESTED' | 'REJECTED' | 'CANCELLED';
+
+export interface ApprovalRecord {
+  id: string;
+  clientId: string;
+  draftId: string;
+  submittedByUserId: string;
+  submittedByName: string | null;
+  status: ApprovalStatus;
+  title: string;
+  contentType: string;
+  body: string;
+  meta: Record<string, unknown>;
+  factCheck: unknown | null;
+  draftVersion: number;
+  decidedByUserId: string | null;
+  decidedByName: string | null;
+  decidedAt: Date | null;
+  decisionComment: string | null;
+  selfApproved: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface ApprovalEventRecord {
+  id: string;
+  action: string;
+  comment: string | null;
+  actorUserId: string;
+  actorName: string | null;
+  createdAt: Date;
+}
+
+const SELECT = `SELECT a.id, a."clientId", a."draftId", a."submittedByUserId", su.name AS "submittedByName",
+    a.status, a.title, a."contentType", a.body, a.meta, a."factCheck", a."draftVersion",
+    a."decidedByUserId", du.name AS "decidedByName", a."decidedAt", a."decisionComment",
+    a."selfApproved", a."createdAt", a."updatedAt"
+  FROM "Approval" a
+  JOIN "User" su ON su.id = a."submittedByUserId"
+  LEFT JOIN "User" du ON du.id = a."decidedByUserId"`;
+
+export async function getApproval(agencyId: string, approvalId: string): Promise<ApprovalRecord | null> {
+  const { rows } = await pool.query<ApprovalRecord>(
+    `${SELECT} WHERE a."agencyId" = $1 AND a.id = $2`,
+    [agencyId, approvalId]
+  );
+  return rows[0] ?? null;
+}
+
+export async function getApprovalEvents(agencyId: string, approvalId: string): Promise<ApprovalEventRecord[]> {
+  const { rows } = await pool.query<ApprovalEventRecord>(
+    `SELECT e.id, e.action, e.comment, e."actorUserId", u.name AS "actorName", e."createdAt"
+       FROM "ApprovalEvent" e
+       JOIN "User" u ON u.id = e."actorUserId"
+      WHERE e."agencyId" = $1 AND e."approvalId" = $2
+      ORDER BY e."createdAt", e.id`,
+    [agencyId, approvalId]
+  );
+  return rows;
+}
+
+export async function listApprovals(
+  agencyId: string,
+  filter: { status: ApprovalStatus | null; clientId: string | null }
+): Promise<ApprovalRecord[]> {
+  const { rows } = await pool.query<ApprovalRecord>(
+    `${SELECT}
+      WHERE a."agencyId" = $1
+        AND ($2::text IS NULL OR a.status = $2::text)
+        AND ($3::text IS NULL OR a."clientId" = $3::text)
+      ORDER BY a."createdAt" DESC
+      LIMIT 100`,
+    [agencyId, filter.status, filter.clientId]
+  );
+  return rows;
+}
+
+export type SubmitResult =
+  | { kind: 'ok'; approvalId: string }
+  | { kind: 'not_found' }
+  | { kind: 'not_draft' }
+  | { kind: 'empty' };
+
+export async function submitDraftForApproval(
+  agencyId: string,
+  userId: string,
+  draftId: string
+): Promise<SubmitResult> {
+  const client = await pool.connect();
+  let transactionStarted = false;
+  let releaseError: Error | undefined;
+
+  try {
+    await client.query('BEGIN');
+    transactionStarted = true;
+
+    const found = await client.query<{ status: string; body: string }>(
+      `SELECT status, body FROM "ContentDraft" WHERE id = $2 AND "agencyId" = $1 FOR UPDATE`,
+      [agencyId, draftId]
+    );
+    const draft = found.rows[0];
+    if (!draft || draft.status === 'ARCHIVED') {
+      await client.query('ROLLBACK');
+      transactionStarted = false;
+      return { kind: 'not_found' };
+    }
+    if (draft.status !== 'DRAFT') {
+      await client.query('ROLLBACK');
+      transactionStarted = false;
+      return { kind: 'not_draft' };
+    }
+    if (!draft.body.trim()) {
+      await client.query('ROLLBACK');
+      transactionStarted = false;
+      return { kind: 'empty' };
+    }
+
+    await client.query(
+      `UPDATE "ContentDraft" SET status = 'PENDING_APPROVAL', "updatedAt" = now()
+        WHERE id = $2 AND "agencyId" = $1`,
+      [agencyId, draftId]
+    );
+
+    const inserted = await client.query<{ id: string }>(
+      `INSERT INTO "Approval"
+         ("agencyId", "clientId", "draftId", "submittedByUserId", title, "contentType", body, meta, "factCheck", "draftVersion")
+       SELECT "agencyId", "clientId", id, $3, title, "contentType", body, meta, "factCheck", version
+         FROM "ContentDraft" WHERE id = $2 AND "agencyId" = $1
+       RETURNING id`,
+      [agencyId, draftId, userId]
+    );
+    const approvalId = inserted.rows[0].id;
+
+    await client.query(
+      `INSERT INTO "ApprovalEvent" ("agencyId", "approvalId", "actorUserId", action)
+       VALUES ($1, $2, $3, 'SUBMITTED')`,
+      [agencyId, approvalId, userId]
+    );
+
+    await client.query('COMMIT');
+    transactionStarted = false;
+    return { kind: 'ok', approvalId };
+  } catch (error) {
+    if (transactionStarted) {
+      try {
+        await client.query('ROLLBACK');
+        transactionStarted = false;
+      } catch (rollbackError) {
+        const failure = new AggregateError(
+          [error, rollbackError],
+          'Approval submission failed and its transaction could not be rolled back.'
+        );
+        releaseError = failure;
+        throw failure;
+      }
+    }
+    throw error;
+  } finally {
+    client.release(releaseError);
+  }
+}
+
+async function withTransaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
+  const client = await pool.connect();
+  let transactionStarted = false;
+  let releaseError: Error | undefined;
+
+  try {
+    await client.query('BEGIN');
+    transactionStarted = true;
+    const result = await work(client);
+    await client.query('COMMIT');
+    transactionStarted = false;
+    return result;
+  } catch (error) {
+    if (transactionStarted) {
+      try {
+        await client.query('ROLLBACK');
+        transactionStarted = false;
+      } catch (rollbackError) {
+        const failure = new AggregateError(
+          [error, rollbackError],
+          'Approval transaction failed and could not be rolled back.'
+        );
+        releaseError = failure;
+        throw failure;
+      }
+    }
+    throw error;
+  } finally {
+    client.release(releaseError);
+  }
+}
+
+export type DecisionAction = 'APPROVE' | 'REQUEST_CHANGES' | 'REJECT';
+
+const OUTCOME = {
+  APPROVE: { approval: 'APPROVED', draft: 'APPROVED' },
+  REQUEST_CHANGES: { approval: 'CHANGES_REQUESTED', draft: 'DRAFT' },
+  REJECT: { approval: 'REJECTED', draft: 'REJECTED' },
+} as const;
+
+export type DecisionResult =
+  | { kind: 'ok' }
+  | { kind: 'not_found' }
+  | { kind: 'not_pending' }
+  | { kind: 'own_submission' }
+  | { kind: 'forbidden' };
+
+export async function decideApproval(input: {
+  agencyId: string;
+  userId: string;
+  role: string;
+  approvalId: string;
+  action: DecisionAction;
+  comment: string | null;
+}): Promise<DecisionResult> {
+  const { agencyId, userId, role, approvalId, action, comment } = input;
+  const outcome = OUTCOME[action];
+
+  return withTransaction(async (client) => {
+    const found = await client.query<{ status: string; draftId: string; submittedByUserId: string }>(
+      `SELECT status, "draftId", "submittedByUserId" FROM "Approval"
+        WHERE id = $2 AND "agencyId" = $1 FOR UPDATE`,
+      [agencyId, approvalId]
+    );
+    const row = found.rows[0];
+    if (!row) return { kind: 'not_found' };
+    if (row.status !== 'PENDING') return { kind: 'not_pending' };
+
+    const isOwnSubmission = row.submittedByUserId === userId;
+    if (isOwnSubmission && role !== 'OWNER') return { kind: 'own_submission' };
+    const selfApproved = isOwnSubmission && action === 'APPROVE';
+
+    await client.query(
+      `UPDATE "Approval"
+          SET status = $3, "decidedByUserId" = $4, "decidedAt" = now(),
+              "decisionComment" = $5, "selfApproved" = $6, "updatedAt" = now()
+        WHERE id = $2 AND "agencyId" = $1`,
+      [agencyId, approvalId, outcome.approval, userId, comment, selfApproved]
+    );
+
+    const draftUpdate = await client.query(
+      `UPDATE "ContentDraft" SET status = $3, "updatedAt" = now()
+        WHERE id = $2 AND "agencyId" = $1 AND status = 'PENDING_APPROVAL'`,
+      [agencyId, row.draftId, outcome.draft]
+    );
+    if (draftUpdate.rowCount !== 1) throw new Error('Draft was not waiting for approval.');
+
+    await client.query(
+      `INSERT INTO "ApprovalEvent" ("agencyId", "approvalId", "actorUserId", action, comment)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [agencyId, approvalId, userId, outcome.approval, comment]
+    );
+
+    return { kind: 'ok' };
+  });
+}
+
+export async function cancelApproval(input: {
+  agencyId: string;
+  userId: string;
+  role: string;
+  approvalId: string;
+  comment: string | null;
+}): Promise<DecisionResult> {
+  const { agencyId, userId, role, approvalId, comment } = input;
+
+  return withTransaction(async (client) => {
+    const found = await client.query<{ status: string; draftId: string; submittedByUserId: string }>(
+      `SELECT status, "draftId", "submittedByUserId" FROM "Approval"
+        WHERE id = $2 AND "agencyId" = $1 FOR UPDATE`,
+      [agencyId, approvalId]
+    );
+    const row = found.rows[0];
+    if (!row) return { kind: 'not_found' };
+    if (row.status !== 'PENDING') return { kind: 'not_pending' };
+    if (row.submittedByUserId !== userId && role !== 'OWNER' && role !== 'ADMIN') {
+      return { kind: 'forbidden' };
+    }
+
+    await client.query(
+      `UPDATE "Approval"
+          SET status = 'CANCELLED', "decidedByUserId" = $3, "decidedAt" = now(),
+              "decisionComment" = $4, "updatedAt" = now()
+        WHERE id = $2 AND "agencyId" = $1`,
+      [agencyId, approvalId, userId, comment]
+    );
+
+    const draftUpdate = await client.query(
+      `UPDATE "ContentDraft" SET status = 'DRAFT', "updatedAt" = now()
+        WHERE id = $2 AND "agencyId" = $1 AND status = 'PENDING_APPROVAL'`,
+      [agencyId, row.draftId]
+    );
+    if (draftUpdate.rowCount !== 1) throw new Error('Draft was not waiting for approval.');
+
+    await client.query(
+      `INSERT INTO "ApprovalEvent" ("agencyId", "approvalId", "actorUserId", action, comment)
+       VALUES ($1, $2, $3, 'CANCELLED', $4)`,
+      [agencyId, approvalId, userId, comment]
+    );
+
+    return { kind: 'ok' };
+  });
+}
+=== backend\src\modules\members\invites.model.ts ===
+import crypto from 'node:crypto';
+import { pool } from '../../database/pool.js';
+
+const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const hashToken = (token: string) => crypto.createHash('sha256').update(token).digest('hex');
+const newToken = () => crypto.randomBytes(32).toString('hex');
+const expiry = () => new Date(Date.now() + INVITE_TTL_MS);
+
+// Same email ko dobara invite karne par purana khula invite naye link ke saath badal jaata hai
+export async function createInvite(
+  agencyId: string,
+  email: string,
+  role: string,
+  invitedByUserId: string,
+): Promise<string> {
+  const token = newToken();
+  await pool.query(
+    `INSERT INTO "AgencyInvite" ("agencyId", email, role, "tokenHash", "invitedByUserId", "expiresAt")
+     VALUES ($1, $2, $3, $4, $5, $6)
+     ON CONFLICT ("agencyId", email) WHERE "acceptedAt" IS NULL AND "revokedAt" IS NULL
+     DO UPDATE SET role = EXCLUDED.role, "tokenHash" = EXCLUDED."tokenHash",
+                   "invitedByUserId" = EXCLUDED."invitedByUserId",
+                   "expiresAt" = EXCLUDED."expiresAt", "createdAt" = NOW()`,
+    [agencyId, email, role, hashToken(token), invitedByUserId, expiry()],
+  );
+  return token;
+}
+
+export async function listInvites(agencyId: string) {
+  const { rows } = await pool.query(
+    `SELECT i.id, i.email, i.role, i."expiresAt", i."createdAt", u.name AS "invitedByName",
+            (i."expiresAt" <= NOW()) AS expired
+       FROM "AgencyInvite" i JOIN "User" u ON u.id = i."invitedByUserId"
+      WHERE i."agencyId" = $1 AND i."acceptedAt" IS NULL AND i."revokedAt" IS NULL
+      ORDER BY i."createdAt" DESC`,
+    [agencyId],
+  );
+  return rows;
+}
+
+export async function revokeInvite(agencyId: string, inviteId: string): Promise<boolean> {
+  const result = await pool.query(
+    `UPDATE "AgencyInvite" SET "revokedAt" = NOW()
+      WHERE id = $2 AND "agencyId" = $1 AND "acceptedAt" IS NULL AND "revokedAt" IS NULL`,
+    [agencyId, inviteId],
+  );
+  return (result.rowCount ?? 0) > 0;
+}
+
+export async function renewInvite(
+  agencyId: string,
+  inviteId: string,
+): Promise<{ token: string; email: string; role: string } | null> {
+  const token = newToken();
+  const { rows } = await pool.query<{ email: string; role: string }>(
+    `UPDATE "AgencyInvite" SET "tokenHash" = $3, "expiresAt" = $4, "createdAt" = NOW()
+      WHERE id = $2 AND "agencyId" = $1 AND "acceptedAt" IS NULL AND "revokedAt" IS NULL
+      RETURNING email, role`,
+    [agencyId, inviteId, hashToken(token), expiry()],
+  );
+  return rows[0] ? { token, email: rows[0].email, role: rows[0].role } : null;
+}
+
+export async function getInviteByToken(token: string) {
+  const { rows } = await pool.query<{
+    agencyName: string;
+    email: string;
+    role: string;
+    expiresAt: Date;
+  }>(
+    `SELECT a.name AS "agencyName", i.email, i.role, i."expiresAt"
+       FROM "AgencyInvite" i JOIN "Agency" a ON a.id = i."agencyId"
+      WHERE i."tokenHash" = $1 AND i."acceptedAt" IS NULL AND i."revokedAt" IS NULL AND i."expiresAt" > NOW()`,
+    [hashToken(token)],
+  );
+  return rows[0] ?? null;
+}
+
+export async function inviteContext(agencyId: string, userId: string) {
+  const { rows } = await pool.query<{ agencyName: string; inviterName: string }>(
+    `SELECT a.name AS "agencyName", u.name AS "inviterName" FROM "Agency" a, "User" u WHERE a.id = $1 AND u.id = $2`,
+    [agencyId, userId],
+  );
+  return rows[0] ?? null;
+}
+
+// Sirf usi email wala logged-in user accept kar sakta hai jis par invite gaya
+export async function acceptInvite(
+  token: string,
+  userId: string,
+): Promise<
+  | { status: 'ok'; agencyId: string; agencyName: string }
+  | { status: 'invalid' }
+  | { status: 'wrong-email' }
+> {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const found = await client.query<{ id: string; agencyId: string; agencyName: string; email: string; role: string }>(
+      `SELECT i.id, i."agencyId", a.name AS "agencyName", i.email, i.role
+         FROM "AgencyInvite" i JOIN "Agency" a ON a.id = i."agencyId"
+        WHERE i."tokenHash" = $1 AND i."acceptedAt" IS NULL AND i."revokedAt" IS NULL AND i."expiresAt" > NOW()
+        FOR UPDATE OF i`,
+      [hashToken(token)],
+    );
+    const invite = found.rows[0];
+    if (!invite) {
+      await client.query('ROLLBACK');
+      return { status: 'invalid' };
+    }
+    const user = await client.query<{ email: string }>('SELECT email FROM "User" WHERE id = $1', [userId]);
+    if (!user.rows[0] || user.rows[0].email.toLowerCase() !== invite.email.toLowerCase()) {
+      await client.query('ROLLBACK');
+      return { status: 'wrong-email' };
+    }
+    await client.query(
+      `INSERT INTO "AgencyMember" ("agencyId", "userId", role) VALUES ($1, $2, $3)
+       ON CONFLICT ("agencyId", "userId") DO UPDATE
+         SET role = EXCLUDED.role, status = 'ACTIVE', "joinedAt" = NOW(), "updatedAt" = NOW(),
+             "tempRole" = NULL, "tempRoleExpiresAt" = NULL,
+             "tempRoleGrantedByUserId" = NULL, "tempRoleGrantedAt" = NULL
+         WHERE "AgencyMember".status <> 'ACTIVE'`,
+      [invite.agencyId, userId, invite.role],
+    );
+    await client.query('UPDATE "AgencyInvite" SET "acceptedAt" = NOW() WHERE id = $1', [invite.id]);
+    await client.query('COMMIT');
+    return { status: 'ok', agencyId: invite.agencyId, agencyName: invite.agencyName };
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}

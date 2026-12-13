@@ -17,6 +17,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { LoginPage } from './pages/LoginPage';
 import { SignupPage } from './pages/SignupPage';
 import { InvitePage } from './pages/InvitePage';
+import { ReviewPage } from './pages/ReviewPage';
 import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordPages';
 
 export default function App() {
@@ -28,6 +29,7 @@ export default function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
             <Route path="/invite" element={<InvitePage />} />
+            <Route path="/review" element={<ReviewPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route element={<AgencyGate><AppLayout /></AgencyGate>}>
