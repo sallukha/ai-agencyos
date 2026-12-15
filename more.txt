@@ -1,0 +1,22 @@
+﻿import 'dotenv/config';
+import { z } from 'zod';
+
+const schema = z.object({
+  DATABASE_URL: z.string().min(1),
+  JWT_ACCESS_SECRET: z.string().min(32),
+  REFRESH_TOKEN_SECRET: z.string().min(32),
+  FRONTEND_ORIGIN: z.string().url().default('http://localhost:3000'),
+  PORT: z.coerce.number().default(4000),
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  UPLOAD_DIR: z.string().default('./uploads'),
+  MAX_UPLOAD_MB: z.coerce.number().default(10),
+});
+export const env = schema.parse(process.env);
+C:\Users\sallu\Downloads\ai-agencyos\backend\src\modules\auth\auth.controller.ts:12: const REFRESH_COOKIE = 'agencyos_refresh';
+C:\Users\sallu\Downloads\ai-agencyos\backend\src\modules\auth\auth.controller.ts:14: const cookieOptions = { httpOnly: true, secure: env.NODE_ENV === 'production', sameSite: 'lax' as const, path: '/api/v1/auth', maxAge: REFRESH_MS };
+C:\Users\sallu\Downloads\ai-agencyos\backend\src\modules\auth\auth.controller.ts:26:   res.cookie(REFRESH_COOKIE, token, cookieOptions);
+C:\Users\sallu\Downloads\ai-agencyos\backend\src\modules\auth\auth.controller.ts:59:     const oldToken = req.cookies?.[REFRESH_COOKIE] ?? parsed.data.refreshToken;
+C:\Users\sallu\Downloads\ai-agencyos\backend\src\modules\auth\auth.controller.ts:64:       res.clearCookie(REFRESH_COOKIE, { ...cookieOptions, maxAge: undefined });
+C:\Users\sallu\Downloads\ai-agencyos\backend\src\modules\auth\auth.controller.ts:73:     res.cookie(REFRESH_COOKIE, nextToken, cookieOptions);
+C:\Users\sallu\Downloads\ai-agencyos\backend\src\modules\auth\auth.controller.ts:82:     const token = req.cookies?.[REFRESH_COOKIE] ?? parsed.data.refreshToken;
+C:\Users\sallu\Downloads\ai-agencyos\backend\src\modules\auth\auth.controller.ts:84:     res.clearCookie(REFRESH_COOKIE, { ...cookieOptions, maxAge: undefined });

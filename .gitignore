@@ -11,3 +11,5 @@ backup-*.tgz
 
 backup-*.dump
 
+backups/
+

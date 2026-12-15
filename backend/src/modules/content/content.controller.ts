@@ -15,10 +15,10 @@ const metaSchema = z
     seoTitle: z.string().trim().max(120),
     seoDescription: z.string().trim().max(300),
     targetKeyword: z.string().trim().max(200),
-    audience: z.string().trim().max(300),
+    audience: z.string().trim().max(1000),
     language: z.string().trim().max(60),
     length: z.string().trim().max(60),
-    brandVoice: z.string().trim().max(300),
+    brandVoice: z.string().trim().max(1000),
   })
   .partial()
   .strict();

@@ -26,7 +26,8 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-agencyos}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-agencyos}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in the root .env file}
       REFRESH_TOKEN_SECRET: ${REFRESH_TOKEN_SECRET:?Set REFRESH_TOKEN_SECRET in the root .env file}
-      FRONTEND_ORIGIN: http://localhost:${FRONTEND_PORT:-3000}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:3000}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
       PORT: 4000
       NODE_ENV: ${NODE_ENV:-development}
       UPLOAD_DIR: /app/uploads # NEW
@@ -64,7 +65,7 @@ services:
         VITE_API_URL: ""
     restart: unless-stopped
     ports:
-      - "${FRONTEND_PORT:-3000}:80"
+      - "${WEB_BIND:-127.0.0.1}:${FRONTEND_PORT:-3000}:80"
     depends_on:
       api:
         condition: service_healthy

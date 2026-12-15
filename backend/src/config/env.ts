@@ -10,5 +10,24 @@ const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   UPLOAD_DIR: z.string().default('./uploads'),
   MAX_UPLOAD_MB: z.coerce.number().default(10),
+  // Kitne proxy (nginx, Caddy) app ke aage khade hain. Local mein 1 (sirf nginx),
+  // server par Caddy + nginx ke saath 2.
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
 });
-export const env = schema.parse(process.env);
+
+const parsed = schema.parse(process.env);
+
+// Production mein example wale secrets ya ek jaise secrets chalne hi nahi denge.
+if (parsed.NODE_ENV === 'production') {
+  const placeholder = [parsed.JWT_ACCESS_SECRET, parsed.REFRESH_TOKEN_SECRET].some((s) =>
+    s.includes('replace-this'),
+  );
+  if (placeholder) {
+    throw new Error('Set real random JWT secrets in .env before running in production.');
+  }
+  if (parsed.JWT_ACCESS_SECRET === parsed.REFRESH_TOKEN_SECRET) {
+    throw new Error('JWT_ACCESS_SECRET and REFRESH_TOKEN_SECRET must be different.');
+  }
+}
+
+export const env = parsed;

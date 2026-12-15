@@ -56,6 +56,7 @@ export function ContentStudioPage() {
   const [brandVoice, setBrandVoice] = useState(defaultClient?.brandVoice || '');
   const [length, setLength] = useState('Medium (~800 words)');
   const [instructions, setInstructions] = useState('');
+  const [lastInstructions, setLastInstructions] = useState('');
 
   // Editor state
   const [editorTitle, setEditorTitle] = useState('');
@@ -69,6 +70,11 @@ export function ContentStudioPage() {
   const [copied, setCopied] = useState(false);
   const [drafts, setDrafts] = useState<GeneratedContentItem[]>([]);
   const [currentDraft, setCurrentDraft] = useState<GeneratedContentItem | null>(null);
+
+  useEffect(() => {
+    if (contentType === 'Social Media Caption') setLength('Short (~100 words)');
+    else setLength((prev) => (prev === 'Short (~100 words)' ? 'Medium (~800 words)' : prev));
+  }, [contentType]);
 
   const selectedClient = clients.find((c) => c.id === selectedClientId) || defaultClient;
   const locked = currentDraft !== null && currentDraft.status !== 'draft';
@@ -148,7 +154,7 @@ export function ContentStudioPage() {
     setSearchParams({}, { replace: true });
   }, [drafts, pendingDraftId]);
 
-  const runGeneration = async () => {
+  const runGeneration = async (regenerate = false) => {
     if (!selectedClient || isGenerating) return;
     if (topic.trim().length < 5) {
       addToast({
@@ -161,9 +167,10 @@ export function ContentStudioPage() {
 
     setIsGenerating(true);
     try {
+      const usedInstructions = regenerate ? lastInstructions : instructions.trim();
       const brief = [
         `Topic: ${topic.trim()}`,
-        instructions.trim() && `Additional instructions: ${instructions.trim()}`,
+        usedInstructions && `Additional instructions: ${usedInstructions}`,
       ]
         .filter(Boolean)
         .join('\n');
@@ -182,6 +189,8 @@ export function ContentStudioPage() {
       });
 
       loadIntoEditor(result.draft);
+      setLastInstructions(usedInstructions);
+      if (!regenerate) setInstructions('');
       setDrafts((prev) => [result.draft, ...prev]);
       addToast({
         title: `${contentType} generated`,
@@ -531,6 +540,7 @@ export function ContentStudioPage() {
                   onChange={(e) => setLength(e.target.value)}
                   className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
                 >
+                  <option value="Short (~100 words)">Caption (~100 words)</option>
                   <option value="Short (~400 words)">Short (~400 words)</option>
                   <option value="Medium (~800 words)">Medium (~800 words)</option>
                   <option value="Long-Form (~1,200 words)">Long-Form (~1,200 words)</option>
@@ -547,6 +557,7 @@ export function ContentStudioPage() {
                 type="text"
                 value={brandVoice}
                 onChange={(e) => setBrandVoice(e.target.value)}
+                maxLength={1000}
                 className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
               />
             </div>
@@ -784,7 +795,7 @@ export function ContentStudioPage() {
               <button
                 type="button"
                 disabled={isGenerating || !selectedClient}
-                onClick={() => void runGeneration()}
+                onClick={() => void runGeneration(true)}
                 className="h-9 px-3.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] disabled:opacity-60 text-xs font-semibold text-[#111827] inline-flex items-center gap-1.5 whitespace-nowrap"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${isGenerating ? 'animate-spin' : ''}`} />
