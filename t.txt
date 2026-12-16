@@ -1,0 +1,88 @@
+﻿{
+  "name": "ai-agencyos-auth-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "node dist/server.js",
+    "build": "tsc",
+    "db:migrate": "node scripts/migrate.mjs",
+    "db:seed": "node scripts/seed.mjs"
+  },
+  "dependencies": {
+    "@types/multer": "^2.3.0",
+    "aur": "^0.1.2",
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "mammoth": "^1.13.1",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.6",
+    "pg": "^8.23.1",
+    "unpdf": "^3.0.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/bcrypt": "^5.0.2",
+    "@types/cookie-parser": "^1.4.8",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/jsonwebtoken": "^9.0.9",
+    "@types/node": "^22.14.0",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}
+C:\Users\sallu\Downloads\ai-agencyos\backend\node_modules\bcrypt\.github
+C:\Users\sallu\Downloads\ai-agencyos\backend\node_modules\busboy\.github
+C:\Users\sallu\Downloads\ai-agencyos\backend\node_modules\call-bind-apply-helpers\.github
+C:\Users\sallu\Downloads\ai-agencyos\backend\node_modules\call-bound\.github
+C:\Users\sallu\Downloads\ai-agencyos\backend\node_modules\dunder-proto\.github
+C:\Users\sallu\Downloads\ai-agencyos\backend\node_modules\es-define-property\.github
+C:\Users\sallu\Downloads\ai-agencyos\backend\node_modules\es-errors\.github
+C:\Users\sallu\Downloads\ai-agencyos\backend\node_modules\es-object-atoms\.github
+C:\Users\sallu\Downloads\ai-agencyos\backend\node_modules\function-bind\.github
+C:\Users\sallu\Downloads\ai-agencyos\backend\node_modules\get-intrinsic\.github
+C:\Users\sallu\Downloads\ai-agencyos\backend\node_modules\get-proto\.github
+C:\Users\sallu\Downloads\ai-agencyos\backend\node_modules\gopd\.github
+C:\Users\sallu\Downloads\ai-agencyos\backend\node_modules\has-symbols\.github
+C:\Users\sallu\Downloads\ai-agencyos\backend\node_modules\hasown\.github
+C:\Users\sallu\Downloads\ai-agencyos\backend\node_modules\jszip\.github
+C:\Users\sallu\Downloads\ai-agencyos\backend\node_modules\mammoth\.github
+C:\Users\sallu\Downloads\ai-agencyos\backend\node_modules\math-intrinsics\.github
+C:\Users\sallu\Downloads\ai-agencyos\backend\node_modules\object-inspect\.github
+C:\Users\sallu\Downloads\ai-agencyos\backend\node_modules\qs\.github
+C:\Users\sallu\Downloads\ai-agencyos\backend\node_modules\side-channel\.github
+C:\Users\sallu\Downloads\ai-agencyos\backend\node_modules\side-channel-list\.github
+C:\Users\sallu\Downloads\ai-agencyos\backend\node_modules\side-channel-map\.github
+C:\Users\sallu\Downloads\ai-agencyos\backend\node_modules\side-channel-weakmap\.github
+C:\Users\sallu\Downloads\ai-agencyos\backend\node_modules\streamsearch\.github
+C:\Users\sallu\Downloads\ai-agencyos\client\node_modules\call-bind-apply-helpers\.github
+C:\Users\sallu\Downloads\ai-agencyos\client\node_modules\call-bound\.github
+C:\Users\sallu\Downloads\ai-agencyos\client\node_modules\dunder-proto\.github
+C:\Users\sallu\Downloads\ai-agencyos\client\node_modules\es-define-property\.github
+C:\Users\sallu\Downloads\ai-agencyos\client\node_modules\es-errors\.github
+C:\Users\sallu\Downloads\ai-agencyos\client\node_modules\es-object-atoms\.github
+C:\Users\sallu\Downloads\ai-agencyos\client\node_modules\function-bind\.github
+C:\Users\sallu\Downloads\ai-agencyos\client\node_modules\get-intrinsic\.github
+C:\Users\sallu\Downloads\ai-agencyos\client\node_modules\get-proto\.github
+C:\Users\sallu\Downloads\ai-agencyos\client\node_modules\gopd\.github
+C:\Users\sallu\Downloads\ai-agencyos\client\node_modules\has-symbols\.github
+C:\Users\sallu\Downloads\ai-agencyos\client\node_modules\hasown\.github
+C:\Users\sallu\Downloads\ai-agencyos\client\node_modules\math-intrinsics\.github
+C:\Users\sallu\Downloads\ai-agencyos\client\node_modules\object-inspect\.github
+C:\Users\sallu\Downloads\ai-agencyos\client\node_modules\qs\.github
+C:\Users\sallu\Downloads\ai-agencyos\client\node_modules\side-channel\.github
+C:\Users\sallu\Downloads\ai-agencyos\client\node_modules\side-channel-list\.github
+C:\Users\sallu\Downloads\ai-agencyos\client\node_modules\side-channel-map\.github
+C:\Users\sallu\Downloads\ai-agencyos\client\node_modules\side-channel-weakmap\.github
+C:\Users\sallu\Downloads\ai-agencyos\node_modules\busboy\.github
+C:\Users\sallu\Downloads\ai-agencyos\node_modules\streamsearch\.github
