@@ -320,6 +320,7 @@ export function ContentStudioPage() {
       setDrafts((prev) => prev.map((draft) => (draft.id === saved.id ? saved : draft)));
 
       await submitForApprovalApi(saved.id);
+      window.dispatchEvent(new Event('notifications:changed'));
       const sent = { ...saved, status: 'in_review' as const };
       setCurrentDraft(sent);
       setDrafts((prev) => prev.map((draft) => (draft.id === sent.id ? sent : draft)));

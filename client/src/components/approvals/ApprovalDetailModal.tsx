@@ -53,6 +53,7 @@ export function ApprovalDetailModal({
     setError('');
     try {
       await onDecide(action, note.trim());
+      window.dispatchEvent(new Event('notifications:changed'));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Please try again.');
     } finally {
@@ -65,6 +66,7 @@ export function ApprovalDetailModal({
     setError('');
     try {
       await onCancel(note.trim());
+      window.dispatchEvent(new Event('notifications:changed'));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Please try again.');
     } finally {

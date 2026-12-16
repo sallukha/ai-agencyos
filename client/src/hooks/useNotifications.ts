@@ -43,7 +43,7 @@ export function useNotifications() {
 
   useEffect(() => {
     void refresh();
-    const timer = window.setInterval(() => void refresh(), 60000);
+    const timer = window.setInterval(() => void refresh(), 30000);
     window.addEventListener('focus', refresh);
     window.addEventListener(CHANGED, refresh);
     return () => {
