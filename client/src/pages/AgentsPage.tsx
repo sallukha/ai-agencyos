@@ -21,6 +21,12 @@ const CATEGORIES: Array<'All' | AgentCategory> = [
   'Lead Gen',
 ];
 
+// In categories mein abhi koi agent nahi hai. Tab dikhte hain par "Coming soon" ke saath.
+const COMING_SOON: Partial<Record<AgentCategory, string>> = {
+  Reporting: 'Reporting agents need real analytics data. They will arrive after Google Search Console is connected.',
+  'Lead Gen': 'Lead generation agents need a safe way to find leads. This is planned for a later release.',
+};
+
 const errorText = (error: unknown) => (error instanceof Error ? error.message : 'Please try again.');
 
 export function AgentsPage() {
@@ -182,6 +188,9 @@ export function AgentsPage() {
               }`}
             >
               {cat}
+              {cat !== 'All' && COMING_SOON[cat] && (
+                <span className="ml-1.5 text-[10px] font-semibold text-[#94A3B8]">Soon</span>
+              )}
             </button>
           ))}
         </div>
@@ -190,6 +199,12 @@ export function AgentsPage() {
       {/* Agent Cards Grid */}
       {loading ? (
         <p className="text-sm text-[#64748B]">Loading agents...</p>
+      ) : categoryFilter !== 'All' && COMING_SOON[categoryFilter] && filteredAgents.length === 0 ? (
+        <EmptyState
+          icon={<Bot className="h-5 w-5" />}
+          title={`${categoryFilter} agents are coming soon`}
+          description={COMING_SOON[categoryFilter] ?? ''}
+        />
       ) : filteredAgents.length === 0 ? (
         <EmptyState
           icon={<Bot className="h-5 w-5" />}
