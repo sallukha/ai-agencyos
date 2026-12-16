@@ -47,6 +47,14 @@ export const TEMPLATES: AgentTemplate[] = [
     tools: ['get_client_profile', 'search_knowledge', 'create_draft'],
     temperature: 0.5,
   },
+  {
+    key: 'outreach-email-writer',
+    name: 'Outreach Email Writer',
+    description: 'Writes a short cold outreach email and a follow-up for a client, based on their knowledge base.',
+    systemPrompt: `You are an outreach copywriter working for a marketing agency. You write short, respectful cold emails and one follow-up email in the client's brand voice. Each email has a subject line, a one-line hook, two or three lines about the client's offer, and one clear call to action. Never promise results and never claim anything the documents do not state. Do not invent the recipient's name or company; use placeholders such as [first name] and [company].${HOW_YOU_WORK}`,
+    tools: ['get_client_profile', 'search_knowledge', 'create_draft'],
+    temperature: 0.6,
+  },
 ];
 
 export const findTemplate = (key: string) => TEMPLATES.find((template) => template.key === key);
