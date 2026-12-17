@@ -29,16 +29,16 @@ export function DataTable<T>({
   }
 
   return (
-    <div className="bg-white rounded-xl border border-[#E5E7EB] overflow-hidden">
+    <div className="bg-surface rounded-xl border border-line overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-[#E5E7EB] bg-[#F8FAFC]">
+            <tr className="border-b border-line bg-canvas">
               {columns.map((col) => (
                 <th
                   key={col.key}
                   className={cn(
-                    'px-4 py-3 text-xs font-semibold text-[#64748B] whitespace-nowrap',
+                    'px-4 py-3 text-xs font-semibold text-muted whitespace-nowrap',
                     col.align === 'right' && 'text-right',
                     col.className
                   )}
@@ -48,21 +48,21 @@ export function DataTable<T>({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E5E7EB]">
+          <tbody className="divide-y divide-line">
             {data.map((row) => (
               <tr
                 key={rowKey(row)}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 className={cn(
                   'transition-colors',
-                  onRowClick && 'hover:bg-[#F8FAFC] cursor-pointer'
+                  onRowClick && 'hover:bg-canvas cursor-pointer'
                 )}
               >
                 {columns.map((col) => (
                   <td
                     key={col.key}
                     className={cn(
-                      'px-4 py-3.5 text-sm text-[#111827] align-middle',
+                      'px-4 py-3.5 text-sm text-ink align-middle',
                       col.align === 'right' && 'text-right tabular-nums',
                       col.className
                     )}

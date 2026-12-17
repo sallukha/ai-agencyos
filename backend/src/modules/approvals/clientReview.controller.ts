@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
 import { appUrl } from '../../integrations/email/mailer.js';
+import { notifyApprovalEvent } from '../../integrations/notify.js';
 import { getApproval } from './approvals.model.js';
 import {
   createClientLink,
@@ -103,6 +104,12 @@ export async function reviewDecide(req: Request, res: Response, next: NextFuncti
     if (result.kind === 'already') {
       return res.status(409).json({ error: { message: 'You have already responded to this review. Thank you!' } });
     }
+    void notifyApprovalEvent(
+      result.agencyId,
+      result.approvalId,
+      parsed.data.action === 'APPROVE' ? 'CLIENT_APPROVED' : 'CLIENT_CHANGES_REQUESTED',
+      { comment: parsed.data.comment, actorName: parsed.data.reviewerName },
+    );
     return res.json({ data: { message: 'Thank you! Your response has been sent to the agency.' } });
   } catch (error) {
     return next(error);

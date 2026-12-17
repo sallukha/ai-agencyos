@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Avatar } from '../ui/Avatar';
+import { ThemeToggle } from './ThemeToggle';
 import { cn } from '../../utils/helpers';
 
 interface HeaderProps {
@@ -120,19 +121,19 @@ export function Header({
   }, [clients, documents, searchQuery]);
 
   const resultIcon = (type: 'client' | 'doc') => {
-    if (type === 'client') return <Building2 className="h-4 w-4 text-[#635BFF]" />;
-    return <FileText className="h-4 w-4 text-[#64748B]" />;
+    if (type === 'client') return <Building2 className="h-4 w-4 text-brand" />;
+    return <FileText className="h-4 w-4 text-muted" />;
   };
 
   return (
-    <header className="sticky top-0 z-20 h-16 bg-white/95 backdrop-blur border-b border-[#E5E7EB] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-20 h-16 bg-surface/95 backdrop-blur border-b border-line px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
       {/* Left: Mobile Menu + Breadcrumb & Page Title */}
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
           onClick={onOpenMobileMenu}
           aria-label="Open navigation menu"
-          className="lg:hidden h-9 w-9 rounded-lg border border-[#E5E7EB] flex items-center justify-center text-[#475569] hover:text-[#111827] hover:bg-[#F8FAFC] shrink-0"
+          className="lg:hidden h-9 w-9 rounded-lg border border-line flex items-center justify-center text-body hover:text-ink hover:bg-canvas shrink-0"
         >
           <Menu className="h-4 w-4" />
         </button>
@@ -140,24 +141,24 @@ export function Header({
         <div className="flex items-center gap-1.5 text-sm min-w-0">
           <Link
             to="/"
-            className="text-[#64748B] hover:text-[#111827] transition-colors hidden sm:inline whitespace-nowrap shrink-0"
+            className="text-muted hover:text-ink transition-colors hidden sm:inline whitespace-nowrap shrink-0"
           >
             {settings.workspaceName}
           </Link>
-          <ChevronRight className="h-3.5 w-3.5 text-[#94A3B8] hidden sm:inline shrink-0" />
+          <ChevronRight className="h-3.5 w-3.5 text-faint hidden sm:inline shrink-0" />
           {activeClient ? (
             <>
               <Link
                 to="/clients"
-                className="text-[#64748B] hover:text-[#111827] transition-colors whitespace-nowrap shrink-0"
+                className="text-muted hover:text-ink transition-colors whitespace-nowrap shrink-0"
               >
                 Clients
               </Link>
-              <ChevronRight className="h-3.5 w-3.5 text-[#94A3B8] shrink-0" />
-              <span className="font-semibold text-[#111827] truncate">{activeClient.name}</span>
+              <ChevronRight className="h-3.5 w-3.5 text-faint shrink-0" />
+              <span className="font-semibold text-ink truncate">{activeClient.name}</span>
             </>
           ) : (
-            <span className="font-semibold text-[#111827] truncate">{routeInfo.title}</span>
+            <span className="font-semibold text-ink truncate">{routeInfo.title}</span>
           )}
         </div>
       </div>
@@ -166,7 +167,7 @@ export function Header({
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         {/* Global Search */}
         <div ref={searchRef} className="relative hidden md:block w-64 lg:w-72">
-          <Search className="h-4 w-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="h-4 w-4 text-faint absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
@@ -177,17 +178,17 @@ export function Header({
             }}
             placeholder="Search clients, agents, docs..."
             aria-label="Global workspace search"
-            className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] text-sm text-[#111827] placeholder:text-[#94A3B8] focus:bg-white focus:outline-none focus:border-[#635BFF] focus:ring-2 focus:ring-[#635BFF]/15 transition-all"
+            className="w-full h-9 pl-9 pr-3 rounded-lg bg-canvas border border-line text-sm text-ink placeholder:text-faint focus:bg-surface focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition-all"
           />
 
           {searchOpen && searchQuery.trim().length > 0 && (
-            <div className="absolute right-0 mt-1.5 w-80 bg-white rounded-xl border border-[#E5E7EB] shadow-lg overflow-hidden z-40">
+            <div className="absolute right-0 mt-1.5 w-80 bg-surface rounded-xl border border-line shadow-lg overflow-hidden z-40">
               {searchResults.length === 0 ? (
-                <div className="p-4 text-sm text-[#64748B] text-center">
+                <div className="p-4 text-sm text-muted text-center">
                   No matches for &ldquo;{searchQuery}&rdquo;
                 </div>
               ) : (
-                <div className="py-1.5 max-h-80 overflow-y-auto divide-y divide-[#F1F5F9]">
+                <div className="py-1.5 max-h-80 overflow-y-auto divide-y divide-line-soft">
                   {searchResults.map((res) => (
                     <button
                       key={`${res.type}-${res.id}`}
@@ -197,12 +198,12 @@ export function Header({
                         setSearchQuery('');
                         navigate(res.route);
                       }}
-                      className="w-full px-3.5 py-2.5 flex items-center gap-3 hover:bg-[#F8FAFC] text-left transition-colors"
+                      className="w-full px-3.5 py-2.5 flex items-center gap-3 hover:bg-canvas text-left transition-colors"
                     >
                       <span className="shrink-0">{resultIcon(res.type)}</span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-[#111827] truncate">{res.label}</p>
-                        <p className="text-xs text-[#64748B] truncate">{res.sublabel}</p>
+                        <p className="text-sm font-medium text-ink truncate">{res.label}</p>
+                        <p className="text-xs text-muted truncate">{res.sublabel}</p>
                       </div>
                     </button>
                   ))}
@@ -218,33 +219,33 @@ export function Header({
             type="button"
             onClick={() => setNotifOpen((prev) => !prev)}
             aria-label="Notifications"
-            className="relative h-9 w-9 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] flex items-center justify-center text-[#475569] hover:text-[#111827] transition-colors"
+            className="relative h-9 w-9 rounded-lg border border-line bg-surface hover:bg-canvas flex items-center justify-center text-body hover:text-ink transition-colors"
           >
             <Bell className="h-4 w-4" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 rounded-full bg-[#635BFF] text-white text-[10px] font-semibold flex items-center justify-center tabular-nums">
+              <span className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 rounded-full bg-brand text-white text-[10px] font-semibold flex items-center justify-center tabular-nums">
                 {unreadCount}
               </span>
             )}
           </button>
 
           {notifOpen && (
-            <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-xl border border-[#E5E7EB] shadow-lg overflow-hidden z-40">
-              <div className="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between">
-                <span className="text-sm font-semibold text-[#111827]">Notifications</span>
+            <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-surface rounded-xl border border-line shadow-lg overflow-hidden z-40">
+              <div className="px-4 py-3 border-b border-line flex items-center justify-between">
+                <span className="text-sm font-semibold text-ink">Notifications</span>
                 {unreadCount > 0 && (
                   <button
                     type="button"
                     onClick={() => void markRead(notifItems.filter((n) => !n.read).map((n) => n.key))}
-                    className="text-xs font-semibold text-[#635BFF] hover:text-[#5248E5]"
+                    className="text-xs font-semibold text-brand hover:text-brand-hover"
                   >
                     Mark all as read
                   </button>
                 )}
               </div>
-              <div className="max-h-80 overflow-y-auto divide-y divide-[#F1F5F9]">
+              <div className="max-h-80 overflow-y-auto divide-y divide-line-soft">
                 {notifItems.length === 0 && (
-                  <p className="px-4 py-8 text-center text-sm text-[#64748B]">
+                  <p className="px-4 py-8 text-center text-sm text-muted">
                     You&apos;re all caught up.
                   </p>
                 )}
@@ -257,20 +258,20 @@ export function Header({
                       void markRead([n.key]);
                       navigate(`/approvals?open=${n.approvalId}`);
                     }}
-                    className={`w-full px-4 py-3 text-left hover:bg-[#F8FAFC] transition-colors block ${
+                    className={`w-full px-4 py-3 text-left hover:bg-canvas transition-colors block ${
                       n.read ? 'opacity-60' : ''
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-medium text-[#111827] leading-snug flex items-center gap-2">
-                        {!n.read && <span className="h-2 w-2 rounded-full bg-[#635BFF] shrink-0" />}
+                      <p className="text-sm font-medium text-ink leading-snug flex items-center gap-2">
+                        {!n.read && <span className="h-2 w-2 rounded-full bg-brand shrink-0" />}
                         {NOTIF_LABEL[n.type] ?? 'Update'}
                       </p>
-                      <span className="text-[11px] text-[#64748B] whitespace-nowrap shrink-0">
+                      <span className="text-[11px] text-muted whitespace-nowrap shrink-0">
                         {timeAgo(n.happenedAt)}
                       </span>
                     </div>
-                    <p className="text-xs text-[#64748B] mt-1 leading-relaxed line-clamp-2">
+                    <p className="text-xs text-muted mt-1 leading-relaxed line-clamp-2">
                       {n.title} - {n.clientName}
                     </p>
                   </button>
@@ -280,12 +281,14 @@ export function Header({
           )}
         </div>
 
+        <ThemeToggle />
+
         {/* Help */}
         <button
           type="button"
           onClick={onOpenHelp}
           aria-label="Help and documentation"
-          className="h-9 w-9 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] flex items-center justify-center text-[#475569] hover:text-[#111827] transition-colors"
+          className="h-9 w-9 rounded-lg border border-line bg-surface hover:bg-canvas flex items-center justify-center text-body hover:text-ink transition-colors"
         >
           <HelpCircle className="h-4 w-4" />
         </button>
@@ -294,7 +297,7 @@ export function Header({
         <button
           type="button"
           onClick={onOpenQuickCreate}
-          className="h-9 px-3.5 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-sm font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+          className="h-9 px-3.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
         >
           <Plus className="h-4 w-4" />
           <span className="hidden sm:inline">Create New</span>
@@ -306,17 +309,17 @@ export function Header({
             type="button"
             onClick={() => setProfileOpen((p) => !p)}
             aria-label="Open account menu"
-            className="flex items-center gap-2 rounded-lg p-1 hover:bg-[#F8FAFC] transition-colors"
+            className="flex items-center gap-2 rounded-lg p-1 hover:bg-canvas transition-colors"
           >
             <Avatar name={settings.userName} size="sm" />
           </button>
 
           {profileOpen && (
-            <div className="absolute right-0 mt-2 w-60 bg-white rounded-xl border border-[#E5E7EB] shadow-lg py-1.5 z-40">
-              <div className="px-4 py-2.5 border-b border-[#E5E7EB]">
-                <p className="text-sm font-semibold text-[#111827] truncate">{settings.userName}</p>
-                <p className="text-xs text-[#64748B] truncate">{settings.userEmail}</p>
-                <p className="text-[11px] font-medium text-[#635BFF] truncate">{settings.userRole}</p>
+            <div className="absolute right-0 mt-2 w-60 bg-surface rounded-xl border border-line shadow-lg py-1.5 z-40">
+              <div className="px-4 py-2.5 border-b border-line">
+                <p className="text-sm font-semibold text-ink truncate">{settings.userName}</p>
+                <p className="text-xs text-muted truncate">{settings.userEmail}</p>
+                <p className="text-[11px] font-medium text-brand truncate">{settings.userRole}</p>
               </div>
               <button
                 type="button"
@@ -324,9 +327,9 @@ export function Header({
                   setProfileOpen(false);
                   navigate('/settings');
                 }}
-                className="w-full px-4 py-2 text-left text-sm text-[#111827] hover:bg-[#F8FAFC] flex items-center gap-2.5"
+                className="w-full px-4 py-2 text-left text-sm text-ink hover:bg-canvas flex items-center gap-2.5"
               >
-                <User className="h-4 w-4 text-[#64748B]" />
+                <User className="h-4 w-4 text-muted" />
                 <span>Profile Settings</span>
               </button>
               <button
@@ -335,9 +338,9 @@ export function Header({
                   setProfileOpen(false);
                   navigate('/settings');
                 }}
-                className="w-full px-4 py-2 text-left text-sm text-[#111827] hover:bg-[#F8FAFC] flex items-center gap-2.5"
+                className="w-full px-4 py-2 text-left text-sm text-ink hover:bg-canvas flex items-center gap-2.5"
               >
-                <Settings className="h-4 w-4 text-[#64748B]" />
+                <Settings className="h-4 w-4 text-muted" />
                 <span>Workspace Settings</span>
               </button>
             </div>

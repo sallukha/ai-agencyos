@@ -344,33 +344,33 @@ export function ContentStudioPage() {
   // Simple markdown renderer for clean preview tab
   const renderPreview = (markdown: string) => {
     if (!markdown.trim()) {
-      return <p className="text-sm text-[#64748B]">Nothing to preview yet.</p>;
+      return <p className="text-sm text-muted">Nothing to preview yet.</p>;
     }
     return markdown.split('\n').map((line, i) => {
       if (line.startsWith('# ')) {
         return (
-          <h1 key={i} className="text-xl font-bold text-[#111827] mt-2 mb-3">
+          <h1 key={i} className="text-xl font-bold text-ink mt-2 mb-3">
             {line.slice(2)}
           </h1>
         );
       }
       if (line.startsWith('## ')) {
         return (
-          <h2 key={i} className="text-base font-bold text-[#111827] mt-5 mb-2">
+          <h2 key={i} className="text-base font-bold text-ink mt-5 mb-2">
             {line.slice(3)}
           </h2>
         );
       }
       if (line.startsWith('### ')) {
         return (
-          <h3 key={i} className="text-sm font-semibold text-[#111827] mt-4 mb-1.5">
+          <h3 key={i} className="text-sm font-semibold text-ink mt-4 mb-1.5">
             {line.slice(4)}
           </h3>
         );
       }
       if (line.startsWith('- ') || /^\d+\.\s/.test(line)) {
         return (
-          <p key={i} className="text-sm text-[#334155] leading-relaxed pl-3 my-1">
+          <p key={i} className="text-sm text-body leading-relaxed pl-3 my-1">
             {line}
           </p>
         );
@@ -379,7 +379,7 @@ export function ContentStudioPage() {
         return <div key={i} className="h-2" />;
       }
       return (
-        <p key={i} className="text-sm text-[#334155] leading-relaxed my-1.5">
+        <p key={i} className="text-sm text-body leading-relaxed my-1.5">
           {line.replace(/\*\*/g, '')}
         </p>
       );
@@ -391,22 +391,22 @@ export function ContentStudioPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#111827]">AI Content Studio</h1>
-          <p className="text-sm text-[#64748B] mt-1">
+          <h1 className="text-2xl font-bold tracking-tight text-ink">AI Content Studio</h1>
+          <p className="text-sm text-muted mt-1">
             Research, create and optimize marketing content using AI.
           </p>
         </div>
         <button
           type="button"
           onClick={() => navigate('/approvals')}
-          className="h-9 px-3.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#111827] self-start sm:self-auto whitespace-nowrap"
+          className="h-9 px-3.5 rounded-lg border border-line bg-surface hover:bg-canvas text-xs font-semibold text-ink self-start sm:self-auto whitespace-nowrap"
         >
           View Approvals Queue
         </button>
       </div>
 
       {clients.length === 0 && (
-        <p className="text-sm text-[#B45309] bg-[#FFFBEB] border border-[#FDE68A] rounded-lg p-3">
+        <p className="text-sm text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/35 rounded-lg p-3">
           Create a client first. Every piece of content is written for a client.
         </p>
       )}
@@ -423,8 +423,8 @@ export function ContentStudioPage() {
               onClick={() => setContentType(item.type)}
               className={`px-3 py-2.5 rounded-xl border text-left transition-all flex items-center gap-2 ${
                 active
-                  ? 'border-[#635BFF] bg-[#635BFF]/[0.06] text-[#635BFF]'
-                  : 'border-[#E5E7EB] bg-white text-[#475569] hover:border-[#CBD5E1] hover:text-[#111827]'
+                  ? 'border-brand bg-brand/[0.06] text-brand'
+                  : 'border-line bg-surface text-body hover:border-line hover:text-ink'
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" />
@@ -437,17 +437,17 @@ export function ContentStudioPage() {
       {/* Two-Column Studio Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Content Generation Form */}
-        <section className="lg:col-span-5 bg-white rounded-xl border border-[#E5E7EB] p-5 space-y-4">
-          <div className="pb-3 border-b border-[#F1F5F9]">
-            <h2 className="text-sm font-semibold text-[#111827]">Brief &amp; Generation Controls</h2>
-            <p className="text-xs text-[#64748B] mt-0.5">
+        <section className="lg:col-span-5 bg-surface rounded-xl border border-line p-5 space-y-4">
+          <div className="pb-3 border-b border-line-soft">
+            <h2 className="text-sm font-semibold text-ink">Brief &amp; Generation Controls</h2>
+            <p className="text-xs text-muted mt-0.5">
               Grounded automatically in the selected client&apos;s Knowledge Base.
             </p>
           </div>
 
           <div className="space-y-3.5">
             <div>
-              <label htmlFor="cs-client" className="block text-xs font-semibold text-[#111827] mb-1.5">
+              <label htmlFor="cs-client" className="block text-xs font-semibold text-ink mb-1.5">
                 Select Client
               </label>
               <select
@@ -455,7 +455,7 @@ export function ContentStudioPage() {
                 value={selectedClientId}
                 disabled={isGenerating}
                 onChange={(e) => handleClientChange(e.target.value)}
-                className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+                className="w-full h-10 px-3 rounded-lg border border-line bg-surface text-sm text-ink focus:outline-none focus:border-brand"
               >
                 {clients.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -466,14 +466,14 @@ export function ContentStudioPage() {
             </div>
 
             <div>
-              <label htmlFor="cs-type" className="block text-xs font-semibold text-[#111827] mb-1.5">
+              <label htmlFor="cs-type" className="block text-xs font-semibold text-ink mb-1.5">
                 Content Type
               </label>
               <select
                 id="cs-type"
                 value={contentType}
                 onChange={(e) => setContentType(e.target.value as ContentType)}
-                className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+                className="w-full h-10 px-3 rounded-lg border border-line bg-surface text-sm text-ink focus:outline-none focus:border-brand"
               >
                 {CONTENT_TYPES.map((ct) => (
                   <option key={ct.type} value={ct.type}>
@@ -484,7 +484,7 @@ export function ContentStudioPage() {
             </div>
 
             <div>
-              <label htmlFor="cs-topic" className="block text-xs font-semibold text-[#111827] mb-1.5">
+              <label htmlFor="cs-topic" className="block text-xs font-semibold text-ink mb-1.5">
                 Topic / Primary Keyword
               </label>
               <input
@@ -494,12 +494,12 @@ export function ContentStudioPage() {
                 onChange={(e) => setTopic(e.target.value)}
                 maxLength={200}
                 placeholder="e.g., Why cricket teams need online scoring"
-                className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+                className="w-full h-10 px-3 rounded-lg border border-line text-sm text-ink focus:outline-none focus:border-brand"
               />
             </div>
 
             <div>
-              <label htmlFor="cs-audience" className="block text-xs font-semibold text-[#111827] mb-1.5">
+              <label htmlFor="cs-audience" className="block text-xs font-semibold text-ink mb-1.5">
                 Target Audience
               </label>
               <input
@@ -508,20 +508,20 @@ export function ContentStudioPage() {
                 value={audience}
                 onChange={(e) => setAudience(e.target.value)}
                 maxLength={300}
-                className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+                className="w-full h-10 px-3 rounded-lg border border-line text-sm text-ink focus:outline-none focus:border-brand"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor="cs-lang" className="block text-xs font-semibold text-[#111827] mb-1.5">
+                <label htmlFor="cs-lang" className="block text-xs font-semibold text-ink mb-1.5">
                   Target Language
                 </label>
                 <select
                   id="cs-lang"
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+                  className="w-full h-10 px-3 rounded-lg border border-line bg-surface text-sm text-ink focus:outline-none focus:border-brand"
                 >
                   <option value="English (India)">English (India)</option>
                   <option value="English (Global)">English (Global)</option>
@@ -532,14 +532,14 @@ export function ContentStudioPage() {
               </div>
 
               <div>
-                <label htmlFor="cs-length" className="block text-xs font-semibold text-[#111827] mb-1.5">
+                <label htmlFor="cs-length" className="block text-xs font-semibold text-ink mb-1.5">
                   Content Length
                 </label>
                 <select
                   id="cs-length"
                   value={length}
                   onChange={(e) => setLength(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+                  className="w-full h-10 px-3 rounded-lg border border-line bg-surface text-sm text-ink focus:outline-none focus:border-brand"
                 >
                   <option value="Short (~100 words)">Caption (~100 words)</option>
                   <option value="Short (~400 words)">Short (~400 words)</option>
@@ -550,7 +550,7 @@ export function ContentStudioPage() {
             </div>
 
             <div>
-              <label htmlFor="cs-voice" className="block text-xs font-semibold text-[#111827] mb-1.5">
+              <label htmlFor="cs-voice" className="block text-xs font-semibold text-ink mb-1.5">
                 Brand Voice
               </label>
               <input
@@ -559,12 +559,12 @@ export function ContentStudioPage() {
                 value={brandVoice}
                 onChange={(e) => setBrandVoice(e.target.value)}
                 maxLength={1000}
-                className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+                className="w-full h-10 px-3 rounded-lg border border-line text-sm text-ink focus:outline-none focus:border-brand"
               />
             </div>
 
             <div>
-              <label htmlFor="cs-inst" className="block text-xs font-semibold text-[#111827] mb-1.5">
+              <label htmlFor="cs-inst" className="block text-xs font-semibold text-ink mb-1.5">
                 Additional Instructions
               </label>
               <textarea
@@ -574,7 +574,7 @@ export function ContentStudioPage() {
                 onChange={(e) => setInstructions(e.target.value)}
                 maxLength={1500}
                 placeholder="Include CTA links, local mentions, compliance caveats, or structure preferences..."
-                className="w-full p-3 rounded-lg border border-[#E5E7EB] text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+                className="w-full p-3 rounded-lg border border-line text-sm text-ink focus:outline-none focus:border-brand"
               />
             </div>
 
@@ -582,7 +582,7 @@ export function ContentStudioPage() {
               type="button"
               disabled={isGenerating || !selectedClient}
               onClick={() => void runGeneration()}
-              className="w-full h-11 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] disabled:opacity-70 disabled:cursor-not-allowed text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+              className="w-full h-11 px-4 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-70 disabled:cursor-not-allowed text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
             >
               {isGenerating ? (
                 <>
@@ -599,16 +599,16 @@ export function ContentStudioPage() {
           </div>
 
           {drafts.length > 0 && (
-            <div className="pt-4 border-t border-[#E5E7EB]">
-              <p className="text-xs font-semibold text-[#64748B] mb-2">Saved Drafts ({drafts.length})</p>
+            <div className="pt-4 border-t border-line">
+              <p className="text-xs font-semibold text-muted mb-2">Saved Drafts ({drafts.length})</p>
               <div className="space-y-1.5 max-h-48 overflow-y-auto">
                 {drafts.map((d) => (
                   <div
                     key={d.id}
                     className={`flex items-center gap-1 rounded-lg border transition-colors ${
                       currentDraft?.id === d.id
-                        ? 'border-[#635BFF]/40 bg-[#635BFF]/[0.04]'
-                        : 'border-transparent hover:bg-[#F8FAFC] hover:border-[#E5E7EB]'
+                        ? 'border-brand/40 bg-brand/[0.04]'
+                        : 'border-transparent hover:bg-canvas hover:border-line'
                     }`}
                   >
                     <button
@@ -616,8 +616,8 @@ export function ContentStudioPage() {
                       onClick={() => loadIntoEditor(d)}
                       className="flex-1 min-w-0 text-left px-3 py-2"
                     >
-                      <p className="text-xs font-semibold text-[#111827] truncate">{d.title}</p>
-                      <p className="text-[11px] text-[#64748B] tabular-nums">
+                      <p className="text-xs font-semibold text-ink truncate">{d.title}</p>
+                      <p className="text-[11px] text-muted tabular-nums">
                         {d.contentType} · {d.wordCount} words · {d.updatedAt}
                         {d.status !== 'draft' ? ` · ${d.status.replace('_', ' ')}` : ''}
                       </p>
@@ -628,7 +628,7 @@ export function ContentStudioPage() {
                         onClick={() => void handleArchive(d)}
                         disabled={isSending && currentDraft?.id === d.id}
                         aria-label={`Archive ${d.title}`}
-                        className="h-7 w-7 mr-1 rounded-md flex items-center justify-center text-[#94A3B8] hover:text-[#DC2626] hover:bg-red-50 disabled:opacity-60 shrink-0"
+                        className="h-7 w-7 mr-1 rounded-md flex items-center justify-center text-faint hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 disabled:opacity-60 shrink-0"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -641,17 +641,17 @@ export function ContentStudioPage() {
         </section>
 
         {/* Right: Generated Content Editor */}
-        <section className="lg:col-span-7 bg-white rounded-xl border border-[#E5E7EB] overflow-hidden flex flex-col">
+        <section className="lg:col-span-7 bg-surface rounded-xl border border-line overflow-hidden flex flex-col">
           {/* Editor Header Toolbar */}
-          <div className="px-5 py-3.5 border-b border-[#E5E7EB] flex flex-wrap items-center justify-between gap-3 bg-[#F8FAFC]">
-            <div className="flex items-center gap-1 p-1 bg-white border border-[#E5E7EB] rounded-lg">
+          <div className="px-5 py-3.5 border-b border-line flex flex-wrap items-center justify-between gap-3 bg-canvas">
+            <div className="flex items-center gap-1 p-1 bg-surface border border-line rounded-lg">
               <button
                 type="button"
                 onClick={() => setEditorTab('edit')}
                 className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
                   editorTab === 'edit'
-                    ? 'bg-[#635BFF]/[0.1] text-[#635BFF]'
-                    : 'text-[#64748B] hover:text-[#111827]'
+                    ? 'bg-brand/[0.1] text-brand'
+                    : 'text-muted hover:text-ink'
                 }`}
               >
                 Editor
@@ -661,15 +661,15 @@ export function ContentStudioPage() {
                 onClick={() => setEditorTab('preview')}
                 className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
                   editorTab === 'preview'
-                    ? 'bg-[#635BFF]/[0.1] text-[#635BFF]'
-                    : 'text-[#64748B] hover:text-[#111827]'
+                    ? 'bg-brand/[0.1] text-brand'
+                    : 'text-muted hover:text-ink'
                 }`}
               >
                 Preview
               </button>
             </div>
 
-            <div className="flex items-center gap-3 text-xs text-[#64748B] font-mono tabular-nums">
+            <div className="flex items-center gap-3 text-xs text-muted font-mono tabular-nums">
               <span>{words} words</span>
               <span aria-hidden="true">·</span>
               <span>{readMins} min read</span>
@@ -678,7 +678,7 @@ export function ContentStudioPage() {
 
           <div className="p-5 space-y-4">
             {locked && currentDraft && (
-              <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] text-xs text-[#475569]">
+              <div className="p-3 rounded-lg bg-canvas border border-line text-xs text-body">
                 {currentDraft.status === 'in_review' && 'This draft is waiting for approval and cannot be edited.'}
                 {currentDraft.status === 'approved' && 'This draft was approved and is locked.'}
                 {currentDraft.status === 'rejected' && 'This draft was rejected. You can archive it from the list.'}
@@ -687,7 +687,7 @@ export function ContentStudioPage() {
 
             {/* Title */}
             <div>
-              <label htmlFor="ed-title" className="block text-xs font-semibold text-[#64748B] mb-1">
+              <label htmlFor="ed-title" className="block text-xs font-semibold text-muted mb-1">
                 Document Title
               </label>
               <input
@@ -698,15 +698,15 @@ export function ContentStudioPage() {
                 readOnly={locked}
                 maxLength={200}
                 placeholder="Title appears here after you generate"
-                className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] font-display font-semibold text-base text-[#111827] focus:outline-none focus:border-[#635BFF]"
+                className="w-full h-10 px-3 rounded-lg border border-line font-display font-semibold text-base text-ink focus:outline-none focus:border-brand"
               />
             </div>
 
             {/* SEO Metadata */}
-            <div className="p-4 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] space-y-3">
+            <div className="p-4 rounded-lg bg-canvas border border-line space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#111827]">SEO Metadata</span>
-                <span className="text-[11px] font-mono text-[#64748B] tabular-nums">
+                <span className="text-xs font-semibold text-ink">SEO Metadata</span>
+                <span className="text-[11px] font-mono text-muted tabular-nums">
                   Title {seoTitle.length}/60 · Desc {seoDescription.length}/160
                 </span>
               </div>
@@ -718,7 +718,7 @@ export function ContentStudioPage() {
                 readOnly={locked}
                 maxLength={120}
                 placeholder="Meta Title"
-                className="w-full h-9 px-3 rounded-lg border border-[#E5E7EB] bg-white text-xs text-[#111827] focus:outline-none focus:border-[#635BFF]"
+                className="w-full h-9 px-3 rounded-lg border border-line bg-surface text-xs text-ink focus:outline-none focus:border-brand"
               />
               <textarea
                 rows={2}
@@ -728,14 +728,14 @@ export function ContentStudioPage() {
                 readOnly={locked}
                 maxLength={300}
                 placeholder="Meta Description"
-                className="w-full p-2.5 rounded-lg border border-[#E5E7EB] bg-white text-xs text-[#475569] focus:outline-none focus:border-[#635BFF]"
+                className="w-full p-2.5 rounded-lg border border-line bg-surface text-xs text-body focus:outline-none focus:border-brand"
               />
             </div>
 
             {/* Body Editor or Preview */}
             {editorTab === 'edit' ? (
               <div>
-                <label htmlFor="ed-body" className="block text-xs font-semibold text-[#64748B] mb-1.5">
+                <label htmlFor="ed-body" className="block text-xs font-semibold text-muted mb-1.5">
                   Content Workspace
                 </label>
                 <textarea
@@ -745,35 +745,35 @@ export function ContentStudioPage() {
                   onChange={(e) => setEditorBody(e.target.value)}
                   readOnly={locked}
                   placeholder="Fill in the brief on the left and click Generate Content. The draft appears here for you to edit."
-                  className="w-full p-4 rounded-lg border border-[#E5E7EB] text-sm text-[#111827] leading-relaxed font-sans focus:outline-none focus:border-[#635BFF]"
+                  className="w-full p-4 rounded-lg border border-line text-sm text-ink leading-relaxed font-sans focus:outline-none focus:border-brand"
                 />
               </div>
             ) : (
-              <div className="p-5 rounded-lg border border-[#E5E7EB] bg-white min-h-[380px] max-h-[500px] overflow-y-auto">
+              <div className="p-5 rounded-lg border border-line bg-surface min-h-[380px] max-h-[500px] overflow-y-auto">
                 {renderPreview(editorBody)}
               </div>
             )}
 
             {currentDraft && <FactCheckPanel factCheck={currentDraft.factCheck} />}
             {currentDraft && (
-              <div className="p-4 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB]">
-                <p className="text-xs font-semibold text-[#111827] mb-2">Sources used</p>
+              <div className="p-4 rounded-lg bg-canvas border border-line">
+                <p className="text-xs font-semibold text-ink mb-2">Sources used</p>
                 {currentDraft.sources && currentDraft.sources.length > 0 ? (
                   <ul className="space-y-2">
                     {currentDraft.sources.map((source, i) => (
                       <li key={`${source.fileName}-${source.chunkIndex}-${i}`}>
-                        <p className="text-xs font-medium text-[#111827]">
+                        <p className="text-xs font-medium text-ink">
                           {source.fileName}{' '}
-                          <span className="font-normal text-[#64748B]">
+                          <span className="font-normal text-muted">
                             · part {source.chunkIndex + 1} · {Math.round(source.score * 100)}% match
                           </span>
                         </p>
-                        <p className="text-[11px] text-[#64748B] leading-snug line-clamp-2">{source.excerpt}</p>
+                        <p className="text-[11px] text-muted leading-snug line-clamp-2">{source.excerpt}</p>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-xs text-[#64748B]">
+                  <p className="text-xs text-muted">
                     No Knowledge Base documents were used. This draft is based on the client profile only.
                   </p>
                 )}
@@ -782,13 +782,13 @@ export function ContentStudioPage() {
           </div>
 
           {/* Action Footer */}
-          <div className="px-5 py-4 bg-[#F8FAFC] border-t border-[#E5E7EB] flex flex-wrap items-center justify-between gap-2.5">
+          <div className="px-5 py-4 bg-canvas border-t border-line flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
                 disabled={isSaving || isSending || locked}
                 onClick={() => void handleSaveDraft()}
-                className="h-9 px-3.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] disabled:opacity-60 text-xs font-semibold text-[#111827] inline-flex items-center gap-1.5 whitespace-nowrap"
+                className="h-9 px-3.5 rounded-lg border border-line bg-surface hover:bg-canvas disabled:opacity-60 text-xs font-semibold text-ink inline-flex items-center gap-1.5 whitespace-nowrap"
               >
                 {isSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
                 <span>{isSaving ? 'Saving...' : 'Save Draft'}</span>
@@ -797,7 +797,7 @@ export function ContentStudioPage() {
                 type="button"
                 disabled={isGenerating || !selectedClient}
                 onClick={() => void runGeneration(true)}
-                className="h-9 px-3.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] disabled:opacity-60 text-xs font-semibold text-[#111827] inline-flex items-center gap-1.5 whitespace-nowrap"
+                className="h-9 px-3.5 rounded-lg border border-line bg-surface hover:bg-canvas disabled:opacity-60 text-xs font-semibold text-ink inline-flex items-center gap-1.5 whitespace-nowrap"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${isGenerating ? 'animate-spin' : ''}`} />
                 <span>Regenerate</span>
@@ -805,9 +805,9 @@ export function ContentStudioPage() {
               <button
                 type="button"
                 onClick={handleCopy}
-                className="h-9 px-3.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#111827] inline-flex items-center gap-1.5 whitespace-nowrap"
+                className="h-9 px-3.5 rounded-lg border border-line bg-surface hover:bg-canvas text-xs font-semibold text-ink inline-flex items-center gap-1.5 whitespace-nowrap"
               >
-                {copied ? <Check className="h-3.5 w-3.5 text-[#15803D]" /> : <Copy className="h-3.5 w-3.5" />}
+                {copied ? <Check className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
                 <span>{copied ? 'Copied' : 'Copy Content'}</span>
               </button>
             </div>
@@ -816,7 +816,7 @@ export function ContentStudioPage() {
               type="button"
               onClick={() => void handleSendForApproval()}
               disabled={locked || isSending || isSaving || !currentDraft}
-              className="h-9 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="h-9 px-4 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               {isSending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
               <span>{isSending ? 'Sending...' : 'Send for Approval'}</span>

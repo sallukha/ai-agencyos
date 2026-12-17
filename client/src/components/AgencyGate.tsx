@@ -84,10 +84,10 @@ export function AgencyGate({ children }: { children: ReactNode }) {
 
   if (status === 'waiting') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] p-4">
-        <div className="w-full max-w-sm bg-white border border-[#E5E7EB] rounded-xl p-6 space-y-4">
-          <h1 className="text-lg font-bold text-[#111827]">Waiting for an invitation</h1>
-          <p className="text-sm text-[#475569] leading-relaxed">
+      <div className="min-h-screen flex items-center justify-center bg-canvas p-4">
+        <div className="w-full max-w-sm bg-surface border border-line rounded-xl p-6 space-y-4">
+          <h1 className="text-lg font-bold text-ink">Waiting for an invitation</h1>
+          <p className="text-sm text-body leading-relaxed">
             You have not been added to any agency yet. Ask your agency owner to add you from Settings → Team
             using the email you signed up with. Then press &quot;Check again&quot;.
           </p>
@@ -96,21 +96,21 @@ export function AgencyGate({ children }: { children: ReactNode }) {
             type="button"
             onClick={() => void checkAgain()}
             disabled={checking}
-            className="w-full h-10 rounded-lg bg-[#635BFF] disabled:opacity-60 text-white text-sm font-medium"
+            className="w-full h-10 rounded-lg bg-brand disabled:opacity-60 text-white text-sm font-medium"
           >
             {checking ? 'Checking...' : 'Check again'}
           </button>
           <button
             type="button"
             onClick={() => setStatus('create')}
-            className="w-full h-10 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] text-sm font-medium text-[#111827]"
+            className="w-full h-10 rounded-lg border border-line bg-surface hover:bg-canvas text-sm font-medium text-ink"
           >
             Create my own agency instead
           </button>
           <button
             type="button"
             onClick={() => void logout()}
-            className="w-full text-xs text-[#64748B] hover:text-[#111827]"
+            className="w-full text-xs text-muted hover:text-ink"
           >
             Log out
           </button>
@@ -120,9 +120,9 @@ export function AgencyGate({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] p-4">
-      <form onSubmit={createAgency} className="w-full max-w-sm bg-white border border-[#E5E7EB] rounded-xl p-6 space-y-4">
-        <h1 className="text-lg font-bold text-[#111827]">Apni agency banao</h1>
+    <div className="min-h-screen flex items-center justify-center bg-canvas p-4">
+      <form onSubmit={createAgency} className="w-full max-w-sm bg-surface border border-line rounded-xl p-6 space-y-4">
+        <h1 className="text-lg font-bold text-ink">Apni agency banao</h1>
         <input
           required
           minLength={2}
@@ -131,16 +131,16 @@ export function AgencyGate({ children }: { children: ReactNode }) {
           onChange={(e) => setName(e.target.value)}
           placeholder="Agency ka naam"
           aria-label="Agency ka naam"
-          className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm"
+          className="w-full h-10 px-3 rounded-lg border border-line text-sm"
         />
         {message && <p className="text-sm text-red-600">{message}</p>}
-        <button type="submit" className="w-full h-10 rounded-lg bg-[#635BFF] text-white text-sm font-medium">
+        <button type="submit" className="w-full h-10 rounded-lg bg-brand text-white text-sm font-medium">
           Create Agency
         </button>
         <button
           type="button"
           onClick={() => setStatus('waiting')}
-          className="w-full text-xs text-[#64748B] hover:text-[#111827]"
+          className="w-full text-xs text-muted hover:text-ink"
         >
           Back
         </button>

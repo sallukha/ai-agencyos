@@ -44,15 +44,15 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
   const { count: pendingCount } = useNotifications();
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-white border-r border-[#E5E7EB] w-64 select-none">
+    <div className="flex flex-col h-full bg-surface border-r border-line w-64 select-none">
       {/* Brand header */}
-      <div className="h-16 px-5 flex items-center justify-between border-b border-[#E5E7EB] shrink-0">
+      <div className="h-16 px-5 flex items-center justify-between border-b border-line shrink-0">
         <NavLink
           to="/"
           onClick={onCloseMobile}
           className="flex items-center gap-2.5 whitespace-nowrap shrink-0"
         >
-          <span className="h-8 w-8 rounded-lg bg-[#635BFF] flex items-center justify-center shrink-0">
+          <span className="h-8 w-8 rounded-lg bg-brand flex items-center justify-center shrink-0">
             <svg
               width="18"
               height="18"
@@ -75,23 +75,15 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
               />
             </svg>
           </span>
-          <span className="font-display font-bold text-[16px] tracking-tight text-[#111827]">
+          <span className="font-display font-bold text-[16px] tracking-tight text-ink">
             AI AgencyOS
           </span>
         </NavLink>
         <button
           type="button"
-          onClick={async () => { await logout(); onCloseMobile(); navigate('/login'); }}
-          className="w-full flex items-center gap-2.5 p-2 rounded-lg text-xs font-medium text-[#64748B] hover:text-[#B91C1C] hover:bg-white transition-colors"
-        >
-          <LogOut className="h-4 w-4" /> Sign out
-        </button>
-
-        <button
-          type="button"
           onClick={onCloseMobile}
           aria-label="Close navigation menu"
-          className="lg:hidden h-8 w-8 rounded-lg flex items-center justify-center text-[#64748B] hover:text-[#111827] hover:bg-[#F8FAFC]"
+          className="lg:hidden h-8 w-8 rounded-lg flex items-center justify-center text-muted hover:text-ink hover:bg-canvas"
         >
           <X className="h-4 w-4" />
         </button>
@@ -111,8 +103,8 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
                 cn(
                   'flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap',
                   isActive
-                    ? 'bg-[#635BFF]/[0.08] text-[#635BFF]'
-                    : 'text-[#475569] hover:text-[#111827] hover:bg-[#F8FAFC]'
+                    ? 'bg-brand/[0.08] text-brand'
+                    : 'text-body hover:text-ink hover:bg-canvas'
                 )
               }
             >
@@ -122,13 +114,13 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
                     <Icon
                       className={cn(
                         'h-[18px] w-[18px] shrink-0',
-                        isActive ? 'text-[#635BFF]' : 'text-[#64748B]'
+                        isActive ? 'text-brand' : 'text-muted'
                       )}
                     />
                     <span className="truncate">{item.label}</span>
                   </span>
                   {item.showPending && pendingCount > 0 && (
-                    <span className="text-xs font-mono font-semibold tabular-nums text-[#635BFF]">
+                    <span className="text-xs font-mono font-semibold tabular-nums text-brand">
                       {pendingCount}
                     </span>
                   )}
@@ -140,24 +132,36 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
       </nav>
 
       {/* Bottom Workspace & Profile */}
-      <div className="p-3.5 border-t border-[#E5E7EB] space-y-3 shrink-0 bg-[#F8FAFC]/60">
+      <div className="p-3.5 border-t border-line space-y-3 shrink-0 bg-canvas/60">
         <div className="px-1">
-          <span className="block text-xs font-semibold text-[#111827] truncate">
+          <span className="block text-xs font-semibold text-ink truncate">
             {settings.workspaceName}
           </span>
         </div>
 
-        <NavLink
-          to="/settings"
-          onClick={onCloseMobile}
-          className="flex items-center gap-2.5 p-2 rounded-lg hover:bg-white transition-colors"
-        >
-          <Avatar name={settings.userName} size="sm" />
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-[#111827] truncate">{settings.userName}</p>
-            <p className="text-[11px] text-[#64748B] truncate">{settings.userRole}</p>
-          </div>
-        </NavLink>
+        <div className="flex items-center gap-1.5 rounded-xl border border-line bg-surface p-1.5">
+          <NavLink
+            to="/settings"
+            onClick={onCloseMobile}
+            className="flex items-center gap-2.5 min-w-0 flex-1 p-1.5 rounded-lg hover:bg-subtle transition-colors"
+          >
+            <Avatar name={settings.userName} size="sm" />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-ink truncate">{settings.userName}</p>
+              <p className="text-[11px] text-muted truncate">{settings.userRole}</p>
+            </div>
+          </NavLink>
+
+          <button
+            type="button"
+            title="Sign out"
+            aria-label="Sign out"
+            onClick={async () => { await logout(); onCloseMobile(); navigate('/login'); }}
+            className="h-9 w-9 shrink-0 rounded-lg flex items-center justify-center text-muted hover:text-red-600 dark:hover:text-red-400 hover:bg-red-500/10 transition-colors"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -171,7 +175,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-[#111827]/40 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-black/40 backdrop-blur-[1px]"
             onClick={onCloseMobile}
             aria-hidden="true"
           />

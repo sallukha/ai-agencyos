@@ -1,0 +1,339 @@
+﻿
+===== backend\src\integrations\email\mailer.ts =====
+
+import nodemailer from 'nodemailer';
+
+const smtpHost = process.env.SMTP_HOST?.trim();
+const smtpPort = Number(process.env.SMTP_PORT || 587);
+
+const transporter = smtpHost
+  ? nodemailer.createTransport({
+      host: smtpHost,
+      port: smtpPort,
+      secure: smtpPort === 465,
+      auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
+    })
+  : null;
+
+export const appUrl = () => (process.env.APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
+
+export async function sendMail(mail: { to: string; subject: string; text: string }): Promise<void> {
+  if (!transporter) {
+    // SMTP set nahi hai: sirf development mein mail ka text logs mein dikhao
+    if (process.env.NODE_ENV === 'production') {
+      console.warn('SMTP is not configured: email was not sent.');
+    } else {
+      console.log(`[mail not sent: SMTP not configured]\nTo: ${mail.to}\nSubject: ${mail.subject}\n\n${mail.text}\n`);
+    }
+    return;
+  }
+  await transporter.sendMail({
+    from: process.env.MAIL_FROM || 'AgencyOS <no-reply@localhost>',
+    to: mail.to,
+    subject: mail.subject,
+    text: mail.text,
+  });
+}
+
+===== backend\src\modules\notifications\notifications.routes.ts =====
+
+import { Router } from 'express';
+import { markRead, notifications } from './notifications.controller.js';
+
+export const notificationsRouter = Router({ mergeParams: true });
+
+notificationsRouter.get('/', notifications);
+notificationsRouter.post('/read', markRead);
+
+===== backend\src\modules\notifications\notifications.model.ts =====
+
+import { pool } from '../../database/pool.js';
+
+export interface NotificationRow {
+  type: 'REVIEW_NEEDED' | 'CHANGES_REQUESTED' | 'CLIENT_APPROVED' | 'CLIENT_CHANGES_REQUESTED';
+  approvalId: string;
+  title: string;
+  clientName: string;
+  happenedAt: string;
+}
+
+export async function listNotifications(agencyId: string, userId: string, roles: string[]) {
+  const canReview = roles.some((role) => ['OWNER', 'ADMIN', 'APPROVER'].includes(role));
+  const isOwner = roles.includes('OWNER');
+
+  const res = await pool.query(
+    `SELECT * FROM (
+       SELECT 'REVIEW_NEEDED' AS type,
+              a.id AS "approvalId",
+              a.title,
+              cl.name AS "clientName",
+              a."createdAt" AS "happenedAt"
+         FROM "Approval" a
+         JOIN "Client" cl ON cl.id = a."clientId" AND cl."agencyId" = a."agencyId"
+        WHERE a."agencyId" = $1
+          AND $3::boolean
+          AND a.status = 'PENDING'
+          AND (a."submittedByUserId" <> $2 OR $4::boolean)
+       UNION ALL
+       SELECT 'CHANGES_REQUESTED',
+              a.id,
+              a.title,
+              cl.name,
+              a."decidedAt"
+         FROM "Approval" a
+         JOIN "Client" cl ON cl.id = a."clientId" AND cl."agencyId" = a."agencyId"
+        WHERE a."agencyId" = $1
+          AND a."submittedByUserId" = $2
+          AND a.status = 'CHANGES_REQUESTED'
+          AND a."decidedAt" > now() - interval '7 days'
+          AND EXISTS (
+            SELECT 1 FROM "ContentDraft" d
+             WHERE d.id = a."draftId" AND d."agencyId" = a."agencyId" AND d."archivedAt" IS NULL
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM "Approval" n
+             WHERE n."agencyId" = a."agencyId"
+               AND n."draftId" = a."draftId"
+               AND n."createdAt" > a."createdAt"
+          )
+       UNION ALL
+       SELECT CASE l.decision WHEN 'APPROVED' THEN 'CLIENT_APPROVED' ELSE 'CLIENT_CHANGES_REQUESTED' END,
+              a.id,
+              a.title,
+              cl.name,
+              l."decidedAt"
+         FROM "ClientReviewLink" l
+         JOIN "Approval" a ON a.id = l."approvalId" AND a."agencyId" = l."agencyId"
+         JOIN "Client" cl ON cl.id = a."clientId" AND cl."agencyId" = a."agencyId"
+        WHERE l."agencyId" = $1
+          AND l."decidedAt" > now() - interval '7 days'
+          AND NOT EXISTS (
+            SELECT 1 FROM "ClientReviewLink" l2
+             WHERE l2."approvalId" = l."approvalId" AND l2."decidedAt" > l."decidedAt"
+          )
+          AND (l."createdByUserId" = $2 OR a."submittedByUserId" = $2 OR $4::boolean)
+          AND (
+            l.decision = 'APPROVED'
+            OR NOT EXISTS (
+              SELECT 1 FROM "Approval" n
+               WHERE n."agencyId" = a."agencyId"
+                 AND n."draftId" = a."draftId"
+                 AND n."createdAt" > l."decidedAt"
+            )
+          )
+     ) t
+     ORDER BY "happenedAt" DESC
+     LIMIT 20`,
+    [agencyId, userId, canReview, isOwner],
+  );
+
+  const rows = res.rows as NotificationRow[];
+  const keyed = rows.map((row) => ({
+    ...row,
+    key: `${row.type}:${row.approvalId}:${new Date(row.happenedAt).getTime()}`,
+  }));
+  const readRes = keyed.length
+    ? await pool.query<{ notificationKey: string }>(
+        `SELECT "notificationKey" FROM "NotificationRead"
+          WHERE "userId" = $1 AND "agencyId" = $2 AND "notificationKey" = ANY($3::text[])`,
+        [userId, agencyId, keyed.map((item) => item.key)],
+      )
+    : { rows: [] as { notificationKey: string }[] };
+  const readKeys = new Set(readRes.rows.map((r) => r.notificationKey));
+  const items = keyed.map((item) => ({ ...item, read: readKeys.has(item.key) }));
+  return { count: items.filter((item) => !item.read).length, items };
+}
+
+export async function markNotificationsRead(agencyId: string, userId: string, keys: string[]) {
+  await pool.query(
+    `INSERT INTO "NotificationRead" ("userId", "agencyId", "notificationKey")
+     SELECT $1, $2, k FROM unnest($3::text[]) AS k
+     ON CONFLICT DO NOTHING`,
+    [userId, agencyId, keys],
+  );
+  // Purane read rows saaf (30 din se purane)
+  await pool.query(`DELETE FROM "NotificationRead" WHERE "userId" = $1 AND "readAt" < now() - interval '30 days'`, [userId]);
+}
+
+===== backend\src\modules\approvals\approvals.controller.ts =====
+
+import type { NextFunction, Request, Response } from 'express';
+import { z } from 'zod';
+import {
+  cancelApproval,
+  decideApproval,
+  getApproval,
+  getApprovalEvents,
+  listApprovals,
+  submitDraftForApproval,
+} from './approvals.model.js';
+
+const submitSchema = z.object({ draftId: z.string().trim().min(1).max(64) });
+
+const listSchema = z.object({
+  status: z.enum(['PENDING', 'APPROVED', 'CHANGES_REQUESTED', 'REJECTED', 'CANCELLED']).optional(),
+  clientId: z.string().trim().min(1).max(64).optional(),
+});
+
+const notFound = (res: Response) => res.status(404).json({ error: { message: 'Approval not found.' } });
+
+function approvalCancellationRole(req: Request): string {
+  if (req.role === 'OWNER' || req.tempRole === 'OWNER') return 'OWNER';
+  if (req.role === 'ADMIN' || req.tempRole === 'ADMIN') return 'ADMIN';
+  return req.role!;
+}
+
+function isPostgresUniqueViolation(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === '23505';
+}
+
+export async function submit(req: Request, res: Response, next: NextFunction) {
+  try {
+    const parsed = submitSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: { message: 'Please choose a draft to send.' } });
+
+    const agencyId = req.agencyId!;
+    const result = await submitDraftForApproval(agencyId, req.userId!, parsed.data.draftId);
+
+    if (result.kind === 'not_found') return res.status(404).json({ error: { message: 'Draft not found.' } });
+    if (result.kind === 'not_draft') {
+      return res.status(409).json({ error: { message: 'Only drafts can be sent for approval.' } });
+    }
+    if (result.kind === 'empty') {
+      return res.status(400).json({ error: { message: 'The draft is empty. Add content before sending.' } });
+    }
+
+    const approval = await getApproval(agencyId, result.approvalId);
+    if (!approval) return next(new Error('Submitted approval could not be loaded.'));
+    return res.status(201).json({ data: { approval } });
+  } catch (error) {
+    if (isPostgresUniqueViolation(error)) {
+      return res.status(409).json({ error: { message: 'This draft is already waiting for approval.' } });
+    }
+    return next(error);
+  }
+}
+
+export async function list(req: Request, res: Response, next: NextFunction) {
+  try {
+    const parsed = listSchema.safeParse(req.query);
+    if (!parsed.success) return res.status(400).json({ error: { message: 'Invalid filter.' } });
+    const approvals = await listApprovals(req.agencyId!, {
+      status: parsed.data.status ?? null,
+      clientId: parsed.data.clientId ?? null,
+    });
+    return res.json({ data: { approvals } });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function get(req: Request, res: Response, next: NextFunction) {
+  try {
+    const agencyId = req.agencyId!;
+    const approvalId = String(req.params.approvalId);
+    const approval = await getApproval(agencyId, approvalId);
+    if (!approval) return notFound(res);
+    const events = await getApprovalEvents(agencyId, approvalId);
+    return res.json({ data: { approval, events } });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+const decisionSchema = z
+  .object({
+    action: z.enum(['APPROVE', 'REQUEST_CHANGES', 'REJECT']),
+    comment: z.string().trim().max(2000).optional(),
+  })
+  .refine((value) => value.action === 'APPROVE' || (value.comment?.length ?? 0) >= 3, {
+    path: ['comment'],
+  });
+
+const cancelSchema = z.object({ comment: z.string().trim().max(2000).optional() });
+
+async function respond(req: Request, res: Response, approvalId: string) {
+  const agencyId = req.agencyId!;
+  const approval = await getApproval(agencyId, approvalId);
+  if (!approval) return notFound(res);
+  const events = await getApprovalEvents(agencyId, approvalId);
+  return res.json({ data: { approval, events } });
+}
+
+export async function decide(req: Request, res: Response, next: NextFunction) {
+  try {
+    const parsed = decisionSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: { message: 'Invalid decision. Requests for changes and rejections need a short comment.' },
+      });
+    }
+    const approvalId = String(req.params.approvalId);
+    const result = await decideApproval({
+      agencyId: req.agencyId!,
+      userId: req.userId!,
+      role: req.role!,
+      approvalId,
+      action: parsed.data.action,
+      comment: parsed.data.comment || null,
+    });
+
+    if (result.kind === 'not_found') return notFound(res);
+    if (result.kind === 'not_pending') {
+      return res.status(409).json({ error: { message: 'This approval has already been decided or cancelled.' } });
+    }
+    if (result.kind === 'own_submission') {
+      return res.status(403).json({ error: { message: 'You cannot review your own submission.' } });
+    }
+    if (result.kind === 'forbidden') {
+      return res.status(403).json({ error: { message: 'You do not have permission to review this approval.' } });
+    }
+    return await respond(req, res, approvalId);
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function cancel(req: Request, res: Response, next: NextFunction) {
+  try {
+    const parsed = cancelSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ error: { message: 'Invalid comment.' } });
+    const approvalId = String(req.params.approvalId);
+    const result = await cancelApproval({
+      agencyId: req.agencyId!,
+      userId: req.userId!,
+      role: approvalCancellationRole(req),
+      approvalId,
+      comment: parsed.data.comment || null,
+    });
+
+    if (result.kind === 'not_found') return notFound(res);
+    if (result.kind === 'not_pending') {
+      return res.status(409).json({ error: { message: 'This approval has already been decided or cancelled.' } });
+    }
+    if (result.kind === 'forbidden') {
+      return res.status(403).json({ error: { message: 'Only the person who sent it, or an owner or admin, can cancel.' } });
+    }
+    return await respond(req, res, approvalId);
+  } catch (error) {
+    return next(error);
+  }
+}
+
+===== backend\src\modules\approvals\approvals.routes.ts =====
+
+import { Router } from 'express';
+import { requireRole } from '../../middleware/agency.js';
+import { cancel, decide, get, list, submit } from './approvals.controller.js';
+import { cancelClientLink, clientReviewStatus, sendToClient } from './clientReview.controller.js';
+
+export const approvalsRouter = Router();
+
+approvalsRouter.get('/', list);
+approvalsRouter.post('/', requireRole('OWNER', 'ADMIN', 'EDITOR'), submit);
+approvalsRouter.get('/:approvalId', get);
+approvalsRouter.post('/:approvalId/decision', requireRole('OWNER', 'ADMIN', 'APPROVER'), decide);
+approvalsRouter.post('/:approvalId/cancel', cancel);
+approvalsRouter.post('/:approvalId/client-link', requireRole('OWNER', 'ADMIN', 'EDITOR'), sendToClient);
+approvalsRouter.get('/:approvalId/client-review', clientReviewStatus);
+approvalsRouter.delete('/:approvalId/client-link', requireRole('OWNER', 'ADMIN', 'EDITOR'), cancelClientLink);

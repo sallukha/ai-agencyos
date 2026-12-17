@@ -98,7 +98,7 @@ export function ClientDetailPage() {
   return (
     <div className="space-y-6">
       {loadError && (
-        <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#B91C1C]">
+        <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
           {loadError}
         </div>
       )}
@@ -106,30 +106,30 @@ export function ClientDetailPage() {
       <div className="space-y-4">
         <Link
           to="/clients"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#64748B] hover:text-[#111827] transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-ink transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Back to Clients</span>
         </Link>
 
-        <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 sm:p-6">
+        <div className="bg-surface rounded-xl border border-line p-5 sm:p-6">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex items-start gap-4 min-w-0">
               <Avatar name={client.name} accentColor={client.accentColor} size="lg" />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-3">
-                  <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#111827]">
+                  <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
                     {client.name}
                   </h1>
                   <StatusBadge status={client.status} />
                 </div>
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#64748B] mt-1.5">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted mt-1.5">
                   {meta.map((item, index) => (
                     <span key={`${item}-${index}`} className="inline-flex items-center gap-2.5">
                       {index > 0 && <span aria-hidden="true">·</span>}
                       {index === meta.length - 1 && client.website ? (
-                        <span className="inline-flex items-center gap-1 text-[#475569]">
-                          <Globe className="h-3.5 w-3.5 text-[#94A3B8]" />
+                        <span className="inline-flex items-center gap-1 text-body">
+                          <Globe className="h-3.5 w-3.5 text-faint" />
                           {item}
                         </span>
                       ) : (
@@ -159,7 +159,7 @@ export function ClientDetailPage() {
                       variant: 'error',
                     }));
                 }}
-                className="h-9 px-3 rounded-lg border border-[#E5E7EB] bg-white text-xs font-medium text-[#111827] focus:outline-none focus:border-[#635BFF]"
+                className="h-9 px-3 rounded-lg border border-line bg-surface text-xs font-medium text-ink focus:outline-none focus:border-brand"
               >
                 <option value="active">Status: Active</option>
                 <option value="onboarding">Status: Onboarding</option>
@@ -181,7 +181,7 @@ export function ClientDetailPage() {
                       variant: 'error',
                     }));
                 }}
-                className="h-9 px-3.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-red-50 text-xs font-semibold text-[#DC2626] whitespace-nowrap"
+                className="h-9 px-3.5 rounded-lg border border-line bg-surface hover:bg-red-50 text-xs font-semibold text-red-600 dark:text-red-400 whitespace-nowrap"
               >
                 Archive
               </button>
@@ -189,7 +189,7 @@ export function ClientDetailPage() {
               <button
                 type="button"
                 onClick={() => navigate('/knowledge-base')}
-                className="h-9 px-3.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#111827] inline-flex items-center gap-1.5 whitespace-nowrap"
+                className="h-9 px-3.5 rounded-lg border border-line bg-surface hover:bg-canvas text-xs font-semibold text-ink inline-flex items-center gap-1.5 whitespace-nowrap"
               >
                 <Upload className="h-3.5 w-3.5" />
                 <span>Upload Doc</span>
@@ -198,7 +198,7 @@ export function ClientDetailPage() {
               <button
                 type="button"
                 onClick={() => navigate(`/content-studio?client=${encodeURIComponent(client.id)}`)}
-                className="h-9 px-3.5 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+                className="h-9 px-3.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
               >
                 <FilePenLine className="h-3.5 w-3.5" />
                 <span>Generate Content</span>
@@ -206,7 +206,7 @@ export function ClientDetailPage() {
             </div>
           </div>
 
-          <div className="mt-6 pt-1 border-t border-[#E5E7EB] flex items-center gap-1 overflow-x-auto">
+          <div className="mt-6 pt-1 border-t border-line flex items-center gap-1 overflow-x-auto">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
@@ -214,8 +214,8 @@ export function ClientDetailPage() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`px-3.5 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 ${
                   activeTab === tab.id
-                    ? 'border-[#635BFF] text-[#635BFF]'
-                    : 'border-transparent text-[#64748B] hover:text-[#111827]'
+                    ? 'border-brand text-brand'
+                    : 'border-transparent text-muted hover:text-ink'
                 }`}
               >
                 <span>{tab.label}</span>
@@ -230,28 +230,28 @@ export function ClientDetailPage() {
 
       {activeTab === 'overview' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 bg-white rounded-xl border border-[#E5E7EB] p-6 space-y-5">
+          <div className="lg:col-span-2 bg-surface rounded-xl border border-line p-6 space-y-5">
             <div>
-              <h2 className="text-sm font-semibold text-[#111827]">Business Overview</h2>
-              <p className="text-sm text-[#475569] mt-2 leading-relaxed">{client.description || 'Not added yet.'}</p>
+              <h2 className="text-sm font-semibold text-ink">Business Overview</h2>
+              <p className="text-sm text-body mt-2 leading-relaxed">{client.description || 'Not added yet.'}</p>
             </div>
-            <div className="pt-5 border-t border-[#F1F5F9] grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div className="pt-5 border-t border-line-soft grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <h3 className="text-xs font-semibold text-[#64748B]">Brand Voice</h3>
-                <p className="text-sm text-[#111827] mt-1.5 leading-relaxed">{client.brandVoice || 'Not added yet.'}</p>
+                <h3 className="text-xs font-semibold text-muted">Brand Voice</h3>
+                <p className="text-sm text-ink mt-1.5 leading-relaxed">{client.brandVoice || 'Not added yet.'}</p>
               </div>
               <div>
-                <h3 className="text-xs font-semibold text-[#64748B]">Target Audience</h3>
-                <p className="text-sm text-[#111827] mt-1.5 leading-relaxed">
+                <h3 className="text-xs font-semibold text-muted">Target Audience</h3>
+                <p className="text-sm text-ink mt-1.5 leading-relaxed">
                   {client.targetAudience || 'Not added yet.'}
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-[#E5E7EB] p-6 space-y-4">
-            <h2 className="text-sm font-semibold text-[#111827]">Account Summary</h2>
-            <dl className="divide-y divide-[#F1F5F9] text-sm">
+          <div className="bg-surface rounded-xl border border-line p-6 space-y-4">
+            <h2 className="text-sm font-semibold text-ink">Account Summary</h2>
+            <dl className="divide-y divide-line-soft text-sm">
               {[
                 ['Documents', clientDocs.length],
                 ['Drafts in Studio', looseDrafts.length],
@@ -260,8 +260,8 @@ export function ClientDetailPage() {
                 ['Agent runs', runs.length],
               ].map(([label, value]) => (
                 <div key={label} className="py-2.5 flex items-center justify-between gap-2">
-                  <dt className="text-[#64748B]">{label}</dt>
-                  <dd className="font-mono font-semibold text-[#111827] tabular-nums">{value}</dd>
+                  <dt className="text-muted">{label}</dt>
+                  <dd className="font-mono font-semibold text-ink tabular-nums">{value}</dd>
                 </div>
               ))}
             </dl>
@@ -280,16 +280,16 @@ export function ClientDetailPage() {
               onAction={() => navigate('/knowledge-base')}
             />
           ) : (
-            <div className="bg-white rounded-xl border border-[#E5E7EB] divide-y divide-[#F1F5F9]">
+            <div className="bg-surface rounded-xl border border-line divide-y divide-line-soft">
               {clientDocs.map((doc) => (
                 <div key={doc.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-start gap-3 min-w-0">
-                    <div className="h-9 w-9 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] flex items-center justify-center text-[#635BFF] shrink-0">
+                    <div className="h-9 w-9 rounded-lg bg-canvas border border-line flex items-center justify-center text-brand shrink-0">
                       <FileText className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[#111827] truncate">{doc.name}</p>
-                      <p className="text-xs text-[#64748B] mt-0.5">
+                      <p className="text-sm font-semibold text-ink truncate">{doc.name}</p>
+                      <p className="text-xs text-muted mt-0.5">
                         {doc.type} · {doc.size} · {doc.chunks} chunks · Uploaded {doc.uploadDate}
                       </p>
                     </div>
@@ -313,16 +313,16 @@ export function ClientDetailPage() {
               onAction={() => navigate(`/content-studio?client=${encodeURIComponent(client.id)}`)}
             />
           ) : (
-            <div className="bg-white rounded-xl border border-[#E5E7EB] divide-y divide-[#F1F5F9]">
+            <div className="bg-surface rounded-xl border border-line divide-y divide-line-soft">
               {approvals.map((item) => (
                 <div
                   key={item.id}
                   onClick={() => navigate('/approvals')}
-                  className="p-5 hover:bg-[#F8FAFC] cursor-pointer transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="p-5 hover:bg-canvas cursor-pointer transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-[#111827] truncate">{item.title}</p>
-                    <p className="text-xs text-[#64748B] mt-0.5">
+                    <p className="text-sm font-semibold text-ink truncate">{item.title}</p>
+                    <p className="text-xs text-muted mt-0.5">
                       {item.contentType} · Submitted by {item.submittedBy} · {item.submittedDate}
                     </p>
                   </div>
@@ -333,15 +333,15 @@ export function ClientDetailPage() {
                 <div
                   key={draft.id}
                   onClick={() => navigate(studioLink(draft.id))}
-                  className="p-5 hover:bg-[#F8FAFC] cursor-pointer transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="p-5 hover:bg-canvas cursor-pointer transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-[#111827] truncate">{draft.title}</p>
-                    <p className="text-xs text-[#64748B] mt-0.5">
+                    <p className="text-sm font-semibold text-ink truncate">{draft.title}</p>
+                    <p className="text-xs text-muted mt-0.5">
                       {draft.contentType} · Draft ({draft.wordCount} words) · {draft.updatedAt}
                     </p>
                   </div>
-                  <span className="text-xs font-medium text-[#64748B]">Studio Draft</span>
+                  <span className="text-xs font-medium text-muted">Studio Draft</span>
                 </div>
               ))}
             </div>
@@ -355,7 +355,7 @@ export function ClientDetailPage() {
             <button
               type="button"
               onClick={() => navigate('/agents')}
-              className="h-9 px-3.5 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="h-9 px-3.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <Play className="h-3.5 w-3.5" />
               <span>Run an agent</span>
@@ -370,15 +370,15 @@ export function ClientDetailPage() {
               onAction={() => navigate('/agents')}
             />
           ) : (
-            <div className="bg-white rounded-xl border border-[#E5E7EB] divide-y divide-[#F1F5F9]">
+            <div className="bg-surface rounded-xl border border-line divide-y divide-line-soft">
               {runs.map((run) => (
                 <div key={run.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-[#111827] truncate">
+                    <p className="text-sm font-semibold text-ink truncate">
                       {agentNames[run.agentId] ?? 'AI agent'}
                     </p>
-                    <p className="text-xs text-[#64748B] mt-0.5 line-clamp-2">{run.task}</p>
-                    <p className="text-xs text-[#64748B] mt-1 tabular-nums">
+                    <p className="text-xs text-muted mt-0.5 line-clamp-2">{run.task}</p>
+                    <p className="text-xs text-muted mt-1 tabular-nums">
                       {RUN_LABEL[run.status] ?? run.status} · {formatRunDate(run.createdAt)}
                     </p>
                   </div>
@@ -386,7 +386,7 @@ export function ClientDetailPage() {
                     <button
                       type="button"
                       onClick={() => navigate(studioLink(run.draftId as string))}
-                      className="h-8 px-3 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#635BFF] whitespace-nowrap shrink-0"
+                      className="h-8 px-3 rounded-lg border border-line bg-surface hover:bg-canvas text-xs font-semibold text-brand whitespace-nowrap shrink-0"
                     >
                       Open draft
                     </button>

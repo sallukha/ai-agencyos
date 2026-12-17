@@ -32,22 +32,22 @@ function BarList({
 }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   if (rows.length === 0) {
-    return <p className="text-sm text-[#64748B] py-4">{emptyText}</p>;
+    return <p className="text-sm text-muted py-4">{emptyText}</p>;
   }
   return (
     <div className="space-y-3">
       {rows.map((r) => (
         <div key={r.label}>
           <div className="flex items-center justify-between gap-2 text-sm">
-            <span className="text-[#111827] truncate">{r.label}</span>
-            <span className="text-xs text-[#64748B] tabular-nums shrink-0">
+            <span className="text-ink truncate">{r.label}</span>
+            <span className="text-xs text-muted tabular-nums shrink-0">
               {r.hint ? `${r.hint} · ` : ''}
-              <strong className="text-[#111827]">{r.value}</strong>
+              <strong className="text-ink">{r.value}</strong>
             </span>
           </div>
-          <div className="mt-1 h-1.5 rounded-full bg-[#F1F5F9]">
+          <div className="mt-1 h-1.5 rounded-full bg-subtle">
             <div
-              className="h-1.5 rounded-full bg-[#635BFF]"
+              className="h-1.5 rounded-full bg-brand"
               style={{ width: `${(r.value / max) * 100}%` }}
             />
           </div>
@@ -59,8 +59,8 @@ function BarList({
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="bg-white rounded-xl border border-[#E5E7EB] p-5 sm:p-6">
-      <h2 className="text-base font-semibold text-[#111827] mb-4">{title}</h2>
+    <section className="bg-surface rounded-xl border border-line p-5 sm:p-6">
+      <h2 className="text-base font-semibold text-ink mb-4">{title}</h2>
       {children}
     </section>
   );
@@ -96,14 +96,14 @@ export function AnalyticsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#111827]">
+          <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-ink">
             Analytics
           </h1>
-          <p className="text-sm text-[#64748B] mt-1">
+          <p className="text-sm text-muted mt-1">
             Content, approvals and AI usage across your agency.
           </p>
         </div>
-        <div className="flex items-center gap-1 p-1 bg-[#F8FAFC] border border-[#E5E7EB] rounded-lg self-start sm:self-auto">
+        <div className="flex items-center gap-1 p-1 bg-canvas border border-line rounded-lg self-start sm:self-auto">
           {([7, 30, 90] as Range[]).map((r) => (
             <button
               key={r}
@@ -111,8 +111,8 @@ export function AnalyticsPage() {
               onClick={() => setRange(r)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                 range === r
-                  ? 'bg-white text-[#111827] shadow-xs'
-                  : 'text-[#64748B] hover:text-[#111827]'
+                  ? 'bg-surface text-ink shadow-xs'
+                  : 'text-muted hover:text-ink'
               }`}
             >
               {r} days
@@ -122,7 +122,7 @@ export function AnalyticsPage() {
       </div>
 
       {error && (
-        <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#B91C1C]">
+        <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
           {error}
         </div>
       )}

@@ -59,8 +59,8 @@ export function ClientsPage() {
         <div className="flex items-center gap-3">
           <Avatar name={client.name} accentColor={client.accentColor} size="sm" />
           <div className="min-w-0">
-            <p className="font-semibold text-[#111827] truncate">{client.name}</p>
-            <p className="text-xs text-[#64748B] truncate">
+            <p className="font-semibold text-ink truncate">{client.name}</p>
+            <p className="text-xs text-muted truncate">
               {client.website.replace(/^https?:\/\//, '')}
             </p>
           </div>
@@ -70,18 +70,18 @@ export function ClientsPage() {
     {
       key: 'industry',
       header: 'Industry',
-      render: (c) => <span className="text-[#475569]">{c.industry}</span>,
+      render: (c) => <span className="text-body">{c.industry}</span>,
     },
     {
       key: 'location',
       header: 'City',
-      render: (c) => <span className="text-[#64748B]">{c.location}</span>,
+      render: (c) => <span className="text-muted">{c.location}</span>,
     },
     {
       key: 'projects',
       header: 'Active Projects',
       align: 'right',
-      render: (c) => <span className="font-mono font-medium text-[#111827]">{c.activeProjects}</span>,
+      render: (c) => <span className="font-mono font-medium text-ink">{c.activeProjects}</span>,
     },
     {
       key: 'status',
@@ -92,7 +92,7 @@ export function ClientsPage() {
       key: 'lastActivity',
       header: 'Last Activity',
       align: 'right',
-      render: (c) => <span className="text-xs text-[#64748B]">{c.lastActivity}</span>,
+      render: (c) => <span className="text-xs text-muted">{c.lastActivity}</span>,
     },
   ];
 
@@ -101,15 +101,15 @@ export function ClientsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#111827]">Clients</h1>
-          <p className="text-sm text-[#64748B] mt-1">
+          <h1 className="text-2xl font-bold tracking-tight text-ink">Clients</h1>
+          <p className="text-sm text-muted mt-1">
             Manage all your agency clients in one place.
           </p>
         </div>
         <button
           type="button"
           onClick={() => setAddOpen(true)}
-          className="h-10 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
+          className="h-10 px-4 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
         >
           <Plus className="h-4 w-4" />
           <span>Add Client</span>
@@ -117,7 +117,7 @@ export function ClientsPage() {
       </div>
 
       {/* Filters & View Toggle */}
-      <div className="bg-white rounded-xl border border-[#E5E7EB] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="bg-surface rounded-xl border border-line p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
           <SearchInput
             value={search}
@@ -130,7 +130,7 @@ export function ClientsPage() {
             aria-label="Filter by industry"
             value={industryFilter}
             onChange={(e) => setIndustryFilter(e.target.value as 'All' | ClientIndustry)}
-            className="h-10 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+            className="h-10 px-3 rounded-lg border border-line bg-surface text-sm text-ink focus:outline-none focus:border-brand"
           >
             {INDUSTRIES.map((ind) => (
               <option key={ind} value={ind}>
@@ -139,7 +139,7 @@ export function ClientsPage() {
             ))}
           </select>
 
-          <div className="flex items-center gap-1 p-1 bg-[#F8FAFC] border border-[#E5E7EB] rounded-lg self-start sm:self-auto">
+          <div className="flex items-center gap-1 p-1 bg-canvas border border-line rounded-lg self-start sm:self-auto">
             {(['all', 'active', 'onboarding', 'paused'] as const).map((status) => (
               <button
                 key={status}
@@ -147,8 +147,8 @@ export function ClientsPage() {
                 onClick={() => setStatusFilter(status)}
                 className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors capitalize whitespace-nowrap ${
                   statusFilter === status
-                    ? 'bg-white text-[#111827] shadow-xs'
-                    : 'text-[#64748B] hover:text-[#111827]'
+                    ? 'bg-surface text-ink shadow-xs'
+                    : 'text-muted hover:text-ink'
                 }`}
               >
                 {status}
@@ -158,15 +158,15 @@ export function ClientsPage() {
         </div>
 
         {/* Grid / Table Toggle */}
-        <div className="flex items-center gap-1 p-1 bg-[#F8FAFC] border border-[#E5E7EB] rounded-lg self-start lg:self-auto shrink-0">
+        <div className="flex items-center gap-1 p-1 bg-canvas border border-line rounded-lg self-start lg:self-auto shrink-0">
           <button
             type="button"
             onClick={() => setViewMode('grid')}
             aria-label="Grid view"
             className={`h-8 px-2.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
               viewMode === 'grid'
-                ? 'bg-white text-[#111827] shadow-xs'
-                : 'text-[#64748B] hover:text-[#111827]'
+                ? 'bg-surface text-ink shadow-xs'
+                : 'text-muted hover:text-ink'
             }`}
           >
             <LayoutGrid className="h-3.5 w-3.5" />
@@ -178,8 +178,8 @@ export function ClientsPage() {
             aria-label="Table view"
             className={`h-8 px-2.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
               viewMode === 'table'
-                ? 'bg-white text-[#111827] shadow-xs'
-                : 'text-[#64748B] hover:text-[#111827]'
+                ? 'bg-surface text-ink shadow-xs'
+                : 'text-muted hover:text-ink'
             }`}
           >
             <List className="h-3.5 w-3.5" />

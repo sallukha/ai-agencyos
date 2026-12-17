@@ -88,7 +88,7 @@ export function ApprovalDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="h-10 px-4 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] text-sm font-medium text-[#111827]"
+            className="h-10 px-4 rounded-lg border border-line bg-surface hover:bg-canvas text-sm font-medium text-ink"
           >
             Close
           </button>
@@ -97,7 +97,7 @@ export function ApprovalDetailModal({
             <button
               type="button"
               onClick={() => navigate(`/content-studio?client=${item.clientId}&draft=${item.draftId}`)}
-              className="h-10 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-sm font-semibold inline-flex items-center gap-1.5"
+              className="h-10 px-4 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-semibold inline-flex items-center gap-1.5"
             >
               <FilePenLine className="h-4 w-4" />
               <span>Edit in Studio</span>
@@ -109,7 +109,7 @@ export function ApprovalDetailModal({
               type="button"
               disabled={busy}
               onClick={() => void cancel()}
-              className="h-10 px-4 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] disabled:opacity-60 text-[#475569] text-sm font-semibold inline-flex items-center gap-1.5"
+              className="h-10 px-4 rounded-lg border border-line bg-surface hover:bg-canvas disabled:opacity-60 text-body text-sm font-semibold inline-flex items-center gap-1.5"
             >
               {busy ? spinner : <Ban className="h-4 w-4" />}
               <span>Cancel Submission</span>
@@ -122,7 +122,7 @@ export function ApprovalDetailModal({
                 type="button"
                 disabled={busy}
                 onClick={() => void decide('REJECT')}
-                className="h-10 px-4 rounded-lg border border-red-200 bg-white hover:bg-red-50 disabled:opacity-60 text-[#DC2626] text-sm font-semibold inline-flex items-center gap-1.5"
+                className="h-10 px-4 rounded-lg border border-red-200 bg-surface hover:bg-red-50 disabled:opacity-60 text-red-600 dark:text-red-400 text-sm font-semibold inline-flex items-center gap-1.5"
               >
                 <XCircle className="h-4 w-4" />
                 <span>Reject</span>
@@ -131,7 +131,7 @@ export function ApprovalDetailModal({
                 type="button"
                 disabled={busy}
                 onClick={() => void decide('REQUEST_CHANGES')}
-                className="h-10 px-4 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 disabled:opacity-60 text-[#B45309] text-sm font-semibold inline-flex items-center gap-1.5"
+                className="h-10 px-4 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 disabled:opacity-60 text-amber-700 dark:text-amber-300 text-sm font-semibold inline-flex items-center gap-1.5"
               >
                 <AlertCircle className="h-4 w-4" />
                 <span>Request Changes</span>
@@ -140,7 +140,7 @@ export function ApprovalDetailModal({
                 type="button"
                 disabled={busy}
                 onClick={() => void decide('APPROVE')}
-                className="h-10 px-4 rounded-lg bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center gap-1.5"
+                className="h-10 px-4 rounded-lg bg-emerald-700 hover:bg-[#166534] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center gap-1.5"
               >
                 {busy ? spinner : <CheckCircle2 className="h-4 w-4" />}
                 <span>Approve Content</span>
@@ -153,25 +153,25 @@ export function ApprovalDetailModal({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-8 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-[#64748B]">Content Preview</h3>
+            <h3 className="text-xs font-semibold text-muted">Content Preview</h3>
             <StatusBadge status={item.status} />
           </div>
 
           {(item.seoTitle || item.seoDescription) && (
-            <div className="p-4 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] space-y-1.5">
-              <p className="text-xs font-semibold text-[#111827]">SEO Search Preview</p>
+            <div className="p-4 rounded-lg bg-canvas border border-line space-y-1.5">
+              <p className="text-xs font-semibold text-ink">SEO Search Preview</p>
               {item.seoTitle && (
                 <p className="text-sm font-medium text-[#1D4ED8] leading-snug">{item.seoTitle}</p>
               )}
               {item.seoDescription && (
-                <p className="text-xs text-[#475569] leading-relaxed">{item.seoDescription}</p>
+                <p className="text-xs text-body leading-relaxed">{item.seoDescription}</p>
               )}
             </div>
           )}
 
           <FactCheckPanel factCheck={item.factCheck} />
 
-          <div className="p-5 rounded-xl border border-[#E5E7EB] bg-white max-h-[380px] overflow-y-auto whitespace-pre-wrap text-sm text-[#1F2937] leading-relaxed">
+          <div className="p-5 rounded-xl border border-line bg-surface max-h-[380px] overflow-y-auto whitespace-pre-wrap text-sm text-ink leading-relaxed">
             {item.content}
           </div>
         </div>
@@ -179,7 +179,7 @@ export function ApprovalDetailModal({
         <div className="lg:col-span-4 space-y-5">
           {canReview || canCancel ? (
             <div>
-              <label htmlFor="approval-note" className="block text-xs font-semibold text-[#111827] mb-1.5">
+              <label htmlFor="approval-note" className="block text-xs font-semibold text-ink mb-1.5">
                 {canReview ? 'Reviewer Note' : 'Reason (optional)'}
               </label>
               <textarea
@@ -193,14 +193,14 @@ export function ApprovalDetailModal({
                     ? 'Required for Request Changes and Reject. Optional for Approve.'
                     : 'Why are you cancelling this submission?'
                 }
-                className="w-full p-3 rounded-lg border border-[#E5E7EB] text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+                className="w-full p-3 rounded-lg border border-line text-sm text-ink focus:outline-none focus:border-brand"
               />
             </div>
           ) : (
             item.status !== 'pending' &&
             item.feedback && (
-              <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] text-xs text-[#475569] leading-relaxed">
-                <span className="font-semibold text-[#111827]">
+              <div className="p-3 rounded-lg bg-canvas border border-line text-xs text-body leading-relaxed">
+                <span className="font-semibold text-ink">
                   {item.decidedByName ? `${item.decidedByName}'s note: ` : 'Note: '}
                 </span>
                 {item.feedback}
@@ -219,39 +219,39 @@ export function ApprovalDetailModal({
           )}
 
           {item.selfApproved && (
-            <p className="text-xs text-[#B45309] bg-[#FFFBEB] border border-[#FDE68A] rounded-lg p-2.5">
+            <p className="text-xs text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/35 rounded-lg p-2.5">
               Self-approved by the owner.
             </p>
           )}
 
           {item.status === 'pending' && !canReview && reviewHint && (
-            <p className="text-xs text-[#64748B] bg-[#F8FAFC] border border-[#E5E7EB] rounded-lg p-2.5">
+            <p className="text-xs text-muted bg-canvas border border-line rounded-lg p-2.5">
               {reviewHint}
             </p>
           )}
 
           {error && <p className="text-sm text-red-600">{error}</p>}
 
-          <div className="pt-4 border-t border-[#E5E7EB]">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#111827] mb-3">
-              <History className="h-3.5 w-3.5 text-[#64748B]" />
+          <div className="pt-4 border-t border-line">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-ink mb-3">
+              <History className="h-3.5 w-3.5 text-muted" />
               <span>History</span>
             </div>
             {loadingDetail && item.versions.length === 0 ? (
-              <p className="text-xs text-[#64748B]">Loading history...</p>
+              <p className="text-xs text-muted">Loading history...</p>
             ) : (
               <div className="space-y-3">
                 {item.versions.map((version, index) => (
                   <div
                     key={`${version.version}-${index}`}
-                    className="pb-3 border-b border-[#F1F5F9] last:border-b-0 last:pb-0"
+                    className="pb-3 border-b border-line-soft last:border-b-0 last:pb-0"
                   >
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-mono font-semibold text-[#111827]">{version.version}</span>
-                      <span className="text-[11px] text-[#64748B] tabular-nums">{version.date}</span>
+                      <span className="font-mono font-semibold text-ink">{version.version}</span>
+                      <span className="text-[11px] text-muted tabular-nums">{version.date}</span>
                     </div>
-                    <p className="text-xs font-medium text-[#475569] mt-0.5">{version.author}</p>
-                    <p className="text-xs text-[#64748B] mt-1 leading-relaxed">{version.note}</p>
+                    <p className="text-xs font-medium text-body mt-0.5">{version.author}</p>
+                    <p className="text-xs text-muted mt-1 leading-relaxed">{version.note}</p>
                   </div>
                 ))}
               </div>

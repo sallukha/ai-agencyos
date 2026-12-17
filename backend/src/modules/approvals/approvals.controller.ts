@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
+import { notifyApprovalEvent } from '../../integrations/notify.js';
 import {
   cancelApproval,
   decideApproval,
@@ -46,6 +47,7 @@ export async function submit(req: Request, res: Response, next: NextFunction) {
 
     const approval = await getApproval(agencyId, result.approvalId);
     if (!approval) return next(new Error('Submitted approval could not be loaded.'));
+    void notifyApprovalEvent(agencyId, result.approvalId, 'SUBMITTED');
     return res.status(201).json({ data: { approval } });
   } catch (error) {
     if (isPostgresUniqueViolation(error)) {
@@ -129,6 +131,9 @@ export async function decide(req: Request, res: Response, next: NextFunction) {
     if (result.kind === 'forbidden') {
       return res.status(403).json({ error: { message: 'You do not have permission to review this approval.' } });
     }
+    const kind =
+      parsed.data.action === 'APPROVE' ? 'APPROVED' : parsed.data.action === 'REJECT' ? 'REJECTED' : 'CHANGES_REQUESTED';
+    void notifyApprovalEvent(req.agencyId!, approvalId, kind, { comment: parsed.data.comment });
     return await respond(req, res, approvalId);
   } catch (error) {
     return next(error);

@@ -1,0 +1,105 @@
+﻿
+===== client\src\hooks\useNotifications.ts =====
+
+import { useCallback, useEffect, useState } from 'react';
+import {
+  fetchNotifications,
+  markNotificationsReadApi,
+  type NotificationsData,
+} from '../utils/notificationsApi';
+
+const EMPTY: NotificationsData = { count: 0, items: [] };
+const CHANGED = 'notifications:changed';
+
+export function useNotifications() {
+  const [data, setData] = useState<NotificationsData>(EMPTY);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      const next = await fetchNotifications();
+      setData(next);
+      setError(null);
+    } catch (err) {
+      console.error('notifications refresh failed', err);
+      setError(err instanceof Error ? err.message : 'Could not load notifications');
+    }
+  }, []);
+
+  const markRead = useCallback(
+    async (keys: string[]) => {
+      if (keys.length === 0) return;
+      setData((prev) => {
+        const items = prev.items.map((item) => (keys.includes(item.key) ? { ...item, read: true } : item));
+        return { count: items.filter((item) => !item.read).length, items };
+      });
+      try {
+        await markNotificationsReadApi(keys);
+        window.dispatchEvent(new Event(CHANGED));
+      } catch (err) {
+        console.error('mark notifications read failed', err);
+        void refresh();
+      }
+    },
+    [refresh],
+  );
+
+  useEffect(() => {
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 30000);
+    window.addEventListener('focus', refresh);
+    window.addEventListener(CHANGED, refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener(CHANGED, refresh);
+    };
+  }, [refresh]);
+
+  return { ...data, refresh, markRead, error };
+}
+
+===== client\src\components\ui\ComingSoon.tsx =====
+
+import type { ReactNode } from 'react';
+
+interface ComingSoonProps {
+  icon: ReactNode;
+  title: string;
+  description: string;
+  points?: string[];
+}
+
+export function ComingSoon({ icon, title, description, points }: ComingSoonProps) {
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-ink">{title}</h1>
+        <p className="text-sm text-muted mt-1">{description}</p>
+      </div>
+
+      <div className="bg-surface rounded-xl border border-line p-8 sm:p-12 flex flex-col items-center text-center">
+        <div className="h-12 w-12 rounded-xl bg-brand/[0.08] text-brand flex items-center justify-center">
+          {icon}
+        </div>
+        <span className="mt-4 inline-flex items-center rounded-full bg-subtle px-3 py-1 text-xs font-medium text-body">
+          Coming soon
+        </span>
+        <h2 className="mt-3 text-lg font-semibold text-ink">{title} is on the roadmap</h2>
+        <p className="mt-1 max-w-md text-sm text-muted">
+          We are building this with real data. It will show up here once it is ready.
+        </p>
+        {points && points.length > 0 && (
+          <ul className="mt-5 space-y-1.5 text-sm text-body text-left">
+            {points.map((p) => (
+              <li key={p} className="flex items-start gap-2">
+                <span className="mt-2 h-1.5 w-1.5 rounded-full bg-brand shrink-0" />
+                <span>{p}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}

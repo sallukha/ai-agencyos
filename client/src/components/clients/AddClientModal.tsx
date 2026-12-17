@@ -85,7 +85,7 @@ export function AddClientModal({ open, onClose }: AddClientModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="h-10 px-4 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] text-sm font-medium text-[#111827]"
+            className="h-10 px-4 rounded-lg border border-line bg-surface hover:bg-canvas text-sm font-medium text-ink"
           >
             Cancel
           </button>
@@ -93,7 +93,7 @@ export function AddClientModal({ open, onClose }: AddClientModalProps) {
             type="submit"
             form="add-client-form"
             disabled={saving}
-            className="h-10 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-sm font-medium"
+            className="h-10 px-4 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-medium"
           >
             {saving ? 'Saving...' : 'Save Client'}
           </button>
@@ -103,7 +103,7 @@ export function AddClientModal({ open, onClose }: AddClientModalProps) {
       <form id="add-client-form" onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="cli-name" className="block text-xs font-semibold text-[#111827] mb-1.5">
+            <label htmlFor="cli-name" className="block text-xs font-semibold text-ink mb-1.5">
               Client / Business Name *
             </label>
             <input
@@ -113,12 +113,12 @@ export function AddClientModal({ open, onClose }: AddClientModalProps) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g., Apollo Skin Studio"
-              className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+              className="w-full h-10 px-3 rounded-lg border border-line text-sm text-ink focus:outline-none focus:border-brand"
             />
           </div>
 
           <div>
-            <label htmlFor="cli-website" className="block text-xs font-semibold text-[#111827] mb-1.5">
+            <label htmlFor="cli-website" className="block text-xs font-semibold text-ink mb-1.5">
               Website URL
             </label>
             <input
@@ -127,21 +127,21 @@ export function AddClientModal({ open, onClose }: AddClientModalProps) {
               value={website}
               onChange={(e) => setWebsite(e.target.value)}
               placeholder="https://apolloskinstudio.in"
-              className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+              className="w-full h-10 px-3 rounded-lg border border-line text-sm text-ink focus:outline-none focus:border-brand"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="cli-industry" className="block text-xs font-semibold text-[#111827] mb-1.5">
+            <label htmlFor="cli-industry" className="block text-xs font-semibold text-ink mb-1.5">
               Industry
             </label>
             <select
               id="cli-industry"
               value={industry}
               onChange={(e) => setIndustry(e.target.value as ClientIndustry)}
-              className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+              className="w-full h-10 px-3 rounded-lg border border-line bg-surface text-sm text-ink focus:outline-none focus:border-brand"
             >
               {INDUSTRIES.map((ind) => (
                 <option key={ind} value={ind}>
@@ -152,7 +152,7 @@ export function AddClientModal({ open, onClose }: AddClientModalProps) {
           </div>
 
           <div>
-            <label htmlFor="cli-location" className="block text-xs font-semibold text-[#111827] mb-1.5">
+            <label htmlFor="cli-location" className="block text-xs font-semibold text-ink mb-1.5">
               City / Region
             </label>
             <input
@@ -161,13 +161,13 @@ export function AddClientModal({ open, onClose }: AddClientModalProps) {
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               placeholder="Bengaluru, KA"
-              className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+              className="w-full h-10 px-3 rounded-lg border border-line text-sm text-ink focus:outline-none focus:border-brand"
             />
           </div>
         </div>
 
         <div>
-          <label htmlFor="cli-desc" className="block text-xs font-semibold text-[#111827] mb-1.5">
+          <label htmlFor="cli-desc" className="block text-xs font-semibold text-ink mb-1.5">
             Business Description
           </label>
           <textarea
@@ -176,13 +176,13 @@ export function AddClientModal({ open, onClose }: AddClientModalProps) {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Core services, USP, locations served, and primary business goals..."
-            className="w-full p-3 rounded-lg border border-[#E5E7EB] text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+            className="w-full p-3 rounded-lg border border-line text-sm text-ink focus:outline-none focus:border-brand"
           />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="cli-voice" className="block text-xs font-semibold text-[#111827] mb-1.5">
+            <label htmlFor="cli-voice" className="block text-xs font-semibold text-ink mb-1.5">
               Brand Voice
             </label>
             <input
@@ -191,12 +191,12 @@ export function AddClientModal({ open, onClose }: AddClientModalProps) {
               value={brandVoice}
               onChange={(e) => setBrandVoice(e.target.value)}
               placeholder="e.g., Warm, clinical, authoritative"
-              className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+              className="w-full h-10 px-3 rounded-lg border border-line text-sm text-ink focus:outline-none focus:border-brand"
             />
           </div>
 
           <div>
-            <label htmlFor="cli-audience" className="block text-xs font-semibold text-[#111827] mb-1.5">
+            <label htmlFor="cli-audience" className="block text-xs font-semibold text-ink mb-1.5">
               Target Audience
             </label>
             <input
@@ -205,7 +205,7 @@ export function AddClientModal({ open, onClose }: AddClientModalProps) {
               value={targetAudience}
               onChange={(e) => setTargetAudience(e.target.value)}
               placeholder="e.g., Urban families aged 25–45"
-              className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+              className="w-full h-10 px-3 rounded-lg border border-line text-sm text-ink focus:outline-none focus:border-brand"
             />
           </div>
         </div>

@@ -188,28 +188,28 @@ export function ApprovalsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#111827]">Content Approvals</h1>
-          <p className="text-sm text-[#64748B] mt-1">Review and manage content before it goes live.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-ink">Content Approvals</h1>
+          <p className="text-sm text-muted mt-1">Review and manage content before it goes live.</p>
         </div>
         <button
           type="button"
           onClick={() => navigate('/content-studio')}
-          className="h-10 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
+          className="h-10 px-4 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
         >
           <FilePenLine className="h-4 w-4" />
           <span>New Content Draft</span>
         </button>
       </div>
 
-      <div className="bg-white rounded-xl border border-[#E5E7EB] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex items-center gap-1 p-1 bg-[#F8FAFC] border border-[#E5E7EB] rounded-lg self-start overflow-x-auto max-w-full">
+      <div className="bg-surface rounded-xl border border-line p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-center gap-1 p-1 bg-canvas border border-line rounded-lg self-start overflow-x-auto max-w-full">
           {TABS.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
               className={`px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap flex items-center gap-2 ${
-                activeTab === tab.id ? 'bg-white text-[#111827] shadow-xs' : 'text-[#64748B] hover:text-[#111827]'
+                activeTab === tab.id ? 'bg-surface text-ink shadow-xs' : 'text-muted hover:text-ink'
               }`}
             >
               <span>{tab.label}</span>
@@ -229,7 +229,7 @@ export function ApprovalsPage() {
             aria-label="Filter approvals by client"
             value={clientFilter}
             onChange={(e) => setClientFilter(e.target.value)}
-            className="h-10 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+            className="h-10 px-3 rounded-lg border border-line bg-surface text-sm text-ink focus:outline-none focus:border-brand"
           >
             <option value="all">All Clients</option>
             {clients.map((client) => (
@@ -242,7 +242,7 @@ export function ApprovalsPage() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-[#64748B]">Loading approvals...</p>
+        <p className="text-sm text-muted">Loading approvals...</p>
       ) : filteredItems.length === 0 ? (
         <EmptyState
           icon={<CheckSquare className="h-5 w-5" />}
@@ -259,40 +259,40 @@ export function ApprovalsPage() {
               <article
                 key={item.id}
                 onClick={() => void openItem(item)}
-                className="group bg-white rounded-xl border border-[#E5E7EB] hover:border-[#635BFF]/40 transition-colors p-5 cursor-pointer flex flex-col justify-between"
+                className="group bg-surface rounded-xl border border-line hover:border-brand/40 transition-colors p-5 cursor-pointer flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
-                    <p className="text-xs font-medium text-[#64748B]">
+                    <p className="text-xs font-medium text-muted">
                       {client?.name ?? 'Client'} · {item.contentType}
                     </p>
                     <StatusBadge status={item.status} />
                   </div>
 
-                  <h2 className="text-[15px] font-semibold text-[#111827] group-hover:text-[#635BFF] transition-colors mt-2 leading-snug">
+                  <h2 className="text-[15px] font-semibold text-ink group-hover:text-brand transition-colors mt-2 leading-snug">
                     {item.title}
                   </h2>
 
-                  <p className="text-sm text-[#475569] mt-2 line-clamp-2 leading-relaxed">
+                  <p className="text-sm text-body mt-2 line-clamp-2 leading-relaxed">
                     {item.content.replace(/^#+\s*/gm, '')}
                   </p>
 
                   {item.feedback && (
-                    <div className="mt-3 p-3 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] text-xs text-[#475569]">
-                      <span className="font-semibold text-[#111827]">Latest note: </span>
+                    <div className="mt-3 p-3 rounded-lg bg-canvas border border-line text-xs text-body">
+                      <span className="font-semibold text-ink">Latest note: </span>
                       {item.feedback}
                     </div>
                   )}
                 </div>
 
-                <div className="mt-5 pt-4 border-t border-[#F1F5F9] flex items-center justify-between gap-3">
+                <div className="mt-5 pt-4 border-t border-line-soft flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <Avatar src={item.submittedByAvatar} name={item.submittedBy} size="xs" />
-                    <span className="text-xs text-[#64748B] truncate">
+                    <span className="text-xs text-muted truncate">
                       {item.submittedBy} · {item.submittedDate}
                     </span>
                   </div>
-                  <span className="text-xs font-semibold text-[#635BFF] inline-flex items-center gap-1 whitespace-nowrap shrink-0">
+                  <span className="text-xs font-semibold text-brand inline-flex items-center gap-1 whitespace-nowrap shrink-0">
                     <span>{item.status === 'pending' ? 'Review' : 'View'}</span>
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </span>

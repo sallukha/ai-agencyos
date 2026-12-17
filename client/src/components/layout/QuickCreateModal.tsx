@@ -54,13 +54,13 @@ export function QuickCreateModal({ open, onClose }: QuickCreateModalProps) {
               onClose();
               navigate(action.to);
             }}
-            className="text-left rounded-xl border border-[#E5E7EB] bg-white p-4 hover:border-[#635BFF]/40 hover:bg-[#F8FAFC] transition-colors"
+            className="text-left rounded-xl border border-line bg-surface p-4 hover:border-brand/40 hover:bg-canvas transition-colors"
           >
-            <div className="h-9 w-9 rounded-lg bg-[#635BFF]/[0.08] text-[#635BFF] flex items-center justify-center">
+            <div className="h-9 w-9 rounded-lg bg-brand/[0.08] text-brand flex items-center justify-center">
               <action.icon className="h-4 w-4" />
             </div>
-            <p className="mt-3 text-sm font-semibold text-[#111827]">{action.label}</p>
-            <p className="mt-1 text-xs text-[#64748B] leading-relaxed">{action.description}</p>
+            <p className="mt-3 text-sm font-semibold text-ink">{action.label}</p>
+            <p className="mt-1 text-xs text-muted leading-relaxed">{action.description}</p>
           </button>
         ))}
       </div>

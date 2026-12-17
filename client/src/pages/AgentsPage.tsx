@@ -123,8 +123,8 @@ export function AgentsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#111827]">AI Agents</h1>
-          <p className="text-sm text-[#64748B] mt-1">
+          <h1 className="text-2xl font-bold tracking-tight text-ink">AI Agents</h1>
+          <p className="text-sm text-muted mt-1">
             Create, manage and monitor your AI-powered marketing assistants.
           </p>
         </div>
@@ -132,7 +132,7 @@ export function AgentsPage() {
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="h-10 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
+            className="h-10 px-4 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
           >
             <Plus className="h-4 w-4" />
             <span>Create New Agent</span>
@@ -141,7 +141,7 @@ export function AgentsPage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-white rounded-xl border border-[#E5E7EB] p-4 space-y-3.5">
+      <div className="bg-surface rounded-xl border border-line p-4 space-y-3.5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <SearchInput
             value={search}
@@ -151,7 +151,7 @@ export function AgentsPage() {
           />
 
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center gap-1 p-1 bg-[#F8FAFC] border border-[#E5E7EB] rounded-lg">
+            <div className="flex items-center gap-1 p-1 bg-canvas border border-line rounded-lg">
               {(['all', 'active', 'paused'] as const).map((status) => (
                 <button
                   key={status}
@@ -159,8 +159,8 @@ export function AgentsPage() {
                   onClick={() => setStatusFilter(status)}
                   className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors capitalize whitespace-nowrap ${
                     statusFilter === status
-                      ? 'bg-white text-[#111827] shadow-xs'
-                      : 'text-[#64748B] hover:text-[#111827]'
+                      ? 'bg-surface text-ink shadow-xs'
+                      : 'text-muted hover:text-ink'
                   }`}
                 >
                   {status === 'all'
@@ -183,13 +183,13 @@ export function AgentsPage() {
               onClick={() => setCategoryFilter(cat)}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 categoryFilter === cat
-                  ? 'bg-[#635BFF]/[0.09] text-[#635BFF]'
-                  : 'text-[#64748B] hover:text-[#111827] hover:bg-[#F8FAFC]'
+                  ? 'bg-brand/[0.09] text-brand'
+                  : 'text-muted hover:text-ink hover:bg-canvas'
               }`}
             >
               {cat}
               {cat !== 'All' && COMING_SOON[cat] && (
-                <span className="ml-1.5 text-[10px] font-semibold text-[#94A3B8]">Soon</span>
+                <span className="ml-1.5 text-[10px] font-semibold text-faint">Soon</span>
               )}
             </button>
           ))}
@@ -198,7 +198,7 @@ export function AgentsPage() {
 
       {/* Agent Cards Grid */}
       {loading ? (
-        <p className="text-sm text-[#64748B]">Loading agents...</p>
+        <p className="text-sm text-muted">Loading agents...</p>
       ) : categoryFilter !== 'All' && COMING_SOON[categoryFilter] && filteredAgents.length === 0 ? (
         <EmptyState
           icon={<Bot className="h-5 w-5" />}

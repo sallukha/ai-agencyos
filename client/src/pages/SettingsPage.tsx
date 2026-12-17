@@ -69,11 +69,11 @@ export function SettingsPage() {
       aria-label={label}
       onClick={onChange}
       className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors shrink-0 ${
-        checked ? 'bg-[#635BFF]' : 'bg-[#CBD5E1]'
+        checked ? 'bg-brand' : 'bg-[#CBD5E1]'
       }`}
     >
       <span
-        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+        className={`inline-block h-4 w-4 transform rounded-full bg-surface transition-transform ${
           checked ? 'translate-x-6' : 'translate-x-1'
         }`}
       />
@@ -83,15 +83,15 @@ export function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[#111827]">Settings</h1>
-        <p className="text-sm text-[#64748B] mt-1">
+        <h1 className="text-2xl font-bold tracking-tight text-ink">Settings</h1>
+        <p className="text-sm text-muted mt-1">
           Configure workspace preferences, team access, AI model defaults, and billing.
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Navigation */}
-        <nav className="lg:col-span-3 bg-white rounded-xl border border-[#E5E7EB] p-2 space-y-0.5">
+        <nav className="lg:col-span-3 bg-surface rounded-xl border border-line p-2 space-y-0.5">
           {SECTIONS.map((sec) => {
             const Icon = sec.icon;
             const active = activeSection === sec.id;
@@ -102,8 +102,8 @@ export function SettingsPage() {
                 onClick={() => setActiveSection(sec.id)}
                 className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-left transition-colors ${
                   active
-                    ? 'bg-[#635BFF]/[0.08] text-[#635BFF]'
-                    : 'text-[#475569] hover:text-[#111827] hover:bg-[#F8FAFC]'
+                    ? 'bg-brand/[0.08] text-brand'
+                    : 'text-body hover:text-ink hover:bg-canvas'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -114,18 +114,18 @@ export function SettingsPage() {
         </nav>
 
         {/* Right Panel */}
-        <div className="lg:col-span-9 bg-white rounded-xl border border-[#E5E7EB] p-6">
+        <div className="lg:col-span-9 bg-surface rounded-xl border border-line p-6">
           {activeSection === 'workspace' && (
             <div className="space-y-5">
-              <div className="pb-4 border-b border-[#E5E7EB]">
-                <h2 className="text-base font-semibold text-[#111827]">Workspace Settings</h2>
-                <p className="text-xs text-[#64748B] mt-0.5">
+              <div className="pb-4 border-b border-line">
+                <h2 className="text-base font-semibold text-ink">Workspace Settings</h2>
+                <p className="text-xs text-muted mt-0.5">
                   Core identity, timezone, and regional defaults for your agency workspace.
                 </p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="st-ws-name" className="block text-xs font-semibold text-[#111827] mb-1.5">
+                  <label htmlFor="st-ws-name" className="block text-xs font-semibold text-ink mb-1.5">
                     Agency / Workspace Name
                   </label>
                   <input
@@ -133,11 +133,11 @@ export function SettingsPage() {
                     type="text"
                     value={settings.workspaceName}
                     onChange={(e) => updateSettings({ workspaceName: e.target.value })}
-                    className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+                    className="w-full h-10 px-3 rounded-lg border border-line text-sm text-ink focus:outline-none focus:border-brand"
                   />
                 </div>
                 <div>
-                  <label htmlFor="st-ws-site" className="block text-xs font-semibold text-[#111827] mb-1.5">
+                  <label htmlFor="st-ws-site" className="block text-xs font-semibold text-ink mb-1.5">
                     Agency Website
                   </label>
                   <input
@@ -145,18 +145,18 @@ export function SettingsPage() {
                     type="text"
                     value={settings.agencyWebsite}
                     onChange={(e) => updateSettings({ agencyWebsite: e.target.value })}
-                    className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+                    className="w-full h-10 px-3 rounded-lg border border-line text-sm text-ink focus:outline-none focus:border-brand"
                   />
                 </div>
                 <div>
-                  <label htmlFor="st-tz" className="block text-xs font-semibold text-[#111827] mb-1.5">
+                  <label htmlFor="st-tz" className="block text-xs font-semibold text-ink mb-1.5">
                     Timezone
                   </label>
                   <select
                     id="st-tz"
                     value={settings.timezone}
                     onChange={(e) => updateSettings({ timezone: e.target.value })}
-                    className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-[#111827]"
+                    className="w-full h-10 px-3 rounded-lg border border-line bg-surface text-sm text-ink"
                   >
                     <option value="Asia/Kolkata (IST, UTC+5:30)">Asia/Kolkata (IST, UTC+5:30)</option>
                     <option value="Asia/Dubai (GST, UTC+4:00)">Asia/Dubai (GST, UTC+4:00)</option>
@@ -164,14 +164,14 @@ export function SettingsPage() {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="st-curr" className="block text-xs font-semibold text-[#111827] mb-1.5">
+                  <label htmlFor="st-curr" className="block text-xs font-semibold text-ink mb-1.5">
                     Billing &amp; Reporting Currency
                   </label>
                   <select
                     id="st-curr"
                     value={settings.currency}
                     onChange={(e) => updateSettings({ currency: e.target.value })}
-                    className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-[#111827]"
+                    className="w-full h-10 px-3 rounded-lg border border-line bg-surface text-sm text-ink"
                   >
                     <option value="INR (₹)">INR (₹)</option>
                     <option value="USD ($)">USD ($)</option>
@@ -183,7 +183,7 @@ export function SettingsPage() {
                 <button
                   type="button"
                   onClick={() => handleSaveToast('Workspace settings')}
-                  className="h-10 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-sm font-medium"
+                  className="h-10 px-4 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-medium"
                 >
                   Save Changes
                 </button>
@@ -193,22 +193,22 @@ export function SettingsPage() {
 
           {activeSection === 'profile' && (
             <div className="space-y-5">
-              <div className="pb-4 border-b border-[#E5E7EB]">
-                <h2 className="text-base font-semibold text-[#111827]">Profile Settings</h2>
-                <p className="text-xs text-[#64748B] mt-0.5">
+              <div className="pb-4 border-b border-line">
+                <h2 className="text-base font-semibold text-ink">Profile Settings</h2>
+                <p className="text-xs text-muted mt-0.5">
                   Manage your display identity across approvals, comments, and client digests.
                 </p>
               </div>
               <div className="flex items-center gap-4">
                 <Avatar name={settings.userName} size="lg" />
                 <div>
-                  <p className="text-sm font-semibold text-[#111827]">{settings.userName}</p>
-                  <p className="text-xs text-[#64748B]">{settings.userRole}</p>
+                  <p className="text-sm font-semibold text-ink">{settings.userName}</p>
+                  <p className="text-xs text-muted">{settings.userRole}</p>
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="pf-name" className="block text-xs font-semibold text-[#111827] mb-1.5">
+                  <label htmlFor="pf-name" className="block text-xs font-semibold text-ink mb-1.5">
                     Full Name
                   </label>
                   <input
@@ -216,11 +216,11 @@ export function SettingsPage() {
                     type="text"
                     value={settings.userName}
                     onChange={(e) => updateSettings({ userName: e.target.value })}
-                    className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm text-[#111827]"
+                    className="w-full h-10 px-3 rounded-lg border border-line text-sm text-ink"
                   />
                 </div>
                 <div>
-                  <label htmlFor="pf-role" className="block text-xs font-semibold text-[#111827] mb-1.5">
+                  <label htmlFor="pf-role" className="block text-xs font-semibold text-ink mb-1.5">
                     Job Title
                   </label>
                   <input
@@ -228,11 +228,11 @@ export function SettingsPage() {
                     type="text"
                     value={settings.userRole}
                     onChange={(e) => updateSettings({ userRole: e.target.value })}
-                    className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm text-[#111827]"
+                    className="w-full h-10 px-3 rounded-lg border border-line text-sm text-ink"
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label htmlFor="pf-email" className="block text-xs font-semibold text-[#111827] mb-1.5">
+                  <label htmlFor="pf-email" className="block text-xs font-semibold text-ink mb-1.5">
                     Work Email
                   </label>
                   <input
@@ -240,7 +240,7 @@ export function SettingsPage() {
                     type="email"
                     value={settings.userEmail}
                     onChange={(e) => updateSettings({ userEmail: e.target.value })}
-                    className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm text-[#111827]"
+                    className="w-full h-10 px-3 rounded-lg border border-line text-sm text-ink"
                   />
                 </div>
               </div>
@@ -248,7 +248,7 @@ export function SettingsPage() {
                 <button
                   type="button"
                   onClick={() => handleSaveToast('Profile settings')}
-                  className="h-10 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-sm font-medium"
+                  className="h-10 px-4 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-medium"
                 >
                   Update Profile
                 </button>
@@ -258,9 +258,9 @@ export function SettingsPage() {
 
           {activeSection === 'team' && (
             <div className="space-y-6">
-              <div className="pb-4 border-b border-[#E5E7EB]">
-                <h2 className="text-base font-semibold text-[#111827]">Team Members</h2>
-                <p className="text-xs text-[#64748B] mt-0.5">
+              <div className="pb-4 border-b border-line">
+                <h2 className="text-base font-semibold text-ink">Team Members</h2>
+                <p className="text-xs text-muted mt-0.5">
                   Apni agency ki team yahan manage karo.
                 </p>
               </div>
@@ -270,16 +270,16 @@ export function SettingsPage() {
 
           {activeSection === 'roles' && (
             <div className="space-y-5">
-              <div className="pb-4 border-b border-[#E5E7EB]">
-                <h2 className="text-base font-semibold text-[#111827]">Roles &amp; Permissions</h2>
-                <p className="text-xs text-[#64748B] mt-0.5">
+              <div className="pb-4 border-b border-line">
+                <h2 className="text-base font-semibold text-ink">Roles &amp; Permissions</h2>
+                <p className="text-xs text-muted mt-0.5">
                   What each role can do in your agency. Change a member&apos;s role in Team Members.
                 </p>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-sm">
                   <thead>
-                    <tr className="border-b border-[#E5E7EB] text-xs font-semibold text-[#64748B]">
+                    <tr className="border-b border-line text-xs font-semibold text-muted">
                       <th className="py-2.5 pr-4">Capability</th>
                       <th className="py-2.5 px-3 text-center">Owner</th>
                       <th className="py-2.5 px-3 text-center">Admin</th>
@@ -288,7 +288,7 @@ export function SettingsPage() {
                       <th className="py-2.5 px-3 text-center">Viewer</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F1F5F9]">
+                  <tbody className="divide-y divide-line-soft">
                     {[
                       { cap: 'View clients, drafts, agents and approvals', r: [true, true, true, true, true] },
                       { cap: 'Run AI agents', r: [true, true, true, false, false] },
@@ -298,11 +298,11 @@ export function SettingsPage() {
                       { cap: 'Approve own submissions', r: [true, false, false, false, false] },
                     ].map((row) => (
                       <tr key={row.cap}>
-                        <td className="py-3 pr-4 text-[#111827]">{row.cap}</td>
+                        <td className="py-3 pr-4 text-ink">{row.cap}</td>
                         {row.r.map((allowed, idx) => (
                           <td key={idx} className="py-3 px-3 text-center">
                             {allowed ? (
-                              <Check className="h-4 w-4 text-[#15803D] mx-auto" />
+                              <Check className="h-4 w-4 text-emerald-700 dark:text-emerald-300 mx-auto" />
                             ) : (
                               <span className="text-[#CBD5E1]">-</span>
                             )}
@@ -318,18 +318,18 @@ export function SettingsPage() {
 
           {activeSection === 'billing' && (
             <div className="space-y-5">
-              <div className="pb-4 border-b border-[#E5E7EB]">
-                <h2 className="text-base font-semibold text-[#111827]">Plans &amp; Billing</h2>
-                <p className="text-xs text-[#64748B] mt-0.5">
+              <div className="pb-4 border-b border-line">
+                <h2 className="text-base font-semibold text-ink">Plans &amp; Billing</h2>
+                <p className="text-xs text-muted mt-0.5">
                   Subscription plans, usage limits and invoices.
                 </p>
               </div>
 
-              <div className="p-5 rounded-xl bg-[#F8FAFC] border border-[#E5E7EB]">
-                <span className="inline-flex items-center rounded-full bg-[#F1F5F9] px-3 py-1 text-xs font-medium text-[#475569]">
+              <div className="p-5 rounded-xl bg-canvas border border-line">
+                <span className="inline-flex items-center rounded-full bg-subtle px-3 py-1 text-xs font-medium text-body">
                   Coming soon
                 </span>
-                <p className="text-sm text-[#475569] mt-3 max-w-lg">
+                <p className="text-sm text-body mt-3 max-w-lg">
                   Plans and billing will be available here once pricing is final. You can already
                   see your real AI usage on the Analytics page.
                 </p>
@@ -339,11 +339,11 @@ export function SettingsPage() {
 
           {activeSection === 'models' && (
             <div className="space-y-5">
-              <div className="pb-4 border-b border-[#E5E7EB]">
-                <h2 className="text-base font-semibold text-[#111827]">AI Model Preferences</h2>
-                <p className="text-xs text-[#64748B] mt-0.5">How AI generates content for your agency.</p>
+              <div className="pb-4 border-b border-line">
+                <h2 className="text-base font-semibold text-ink">AI Model Preferences</h2>
+                <p className="text-xs text-muted mt-0.5">How AI generates content for your agency.</p>
               </div>
-              <div className="p-5 rounded-xl bg-[#F8FAFC] border border-[#E5E7EB] space-y-2 text-sm text-[#475569]">
+              <div className="p-5 rounded-xl bg-canvas border border-line space-y-2 text-sm text-body">
                 <p>The AI model is managed by the platform, so you do not need to choose one.</p>
                 <p>
                   Content is always grounded in the documents you upload for each client. Add brand
@@ -355,17 +355,17 @@ export function SettingsPage() {
 
           {activeSection === 'notifications' && (
             <div className="space-y-5">
-              <div className="pb-4 border-b border-[#E5E7EB]">
-                <h2 className="text-base font-semibold text-[#111827]">Notification Preferences</h2>
-                <p className="text-xs text-[#64748B] mt-0.5">
+              <div className="pb-4 border-b border-line">
+                <h2 className="text-base font-semibold text-ink">Notification Preferences</h2>
+                <p className="text-xs text-muted mt-0.5">
                   Alerts for approvals, finished agent runs and weekly summaries.
                 </p>
               </div>
-              <div className="p-5 rounded-xl bg-[#F8FAFC] border border-[#E5E7EB]">
-                <span className="inline-flex items-center rounded-full bg-[#F1F5F9] px-3 py-1 text-xs font-medium text-[#475569]">
+              <div className="p-5 rounded-xl bg-canvas border border-line">
+                <span className="inline-flex items-center rounded-full bg-subtle px-3 py-1 text-xs font-medium text-body">
                   Coming soon
                 </span>
-                <p className="text-sm text-[#475569] mt-3 max-w-lg">
+                <p className="text-sm text-body mt-3 max-w-lg">
                   Email and in-app notifications are being built. For now, check the Approvals page
                   for items waiting on you.
                 </p>
@@ -375,15 +375,15 @@ export function SettingsPage() {
 
           {activeSection === 'security' && (
             <div className="space-y-5">
-              <div className="pb-4 border-b border-[#E5E7EB]">
-                <h2 className="text-base font-semibold text-[#111827]">Security</h2>
-                <p className="text-xs text-[#64748B] mt-0.5">Protect your account and client data.</p>
+              <div className="pb-4 border-b border-line">
+                <h2 className="text-base font-semibold text-ink">Security</h2>
+                <p className="text-xs text-muted mt-0.5">Protect your account and client data.</p>
               </div>
-              <div className="p-5 rounded-xl bg-[#F8FAFC] border border-[#E5E7EB]">
-                <span className="inline-flex items-center rounded-full bg-[#F1F5F9] px-3 py-1 text-xs font-medium text-[#475569]">
+              <div className="p-5 rounded-xl bg-canvas border border-line">
+                <span className="inline-flex items-center rounded-full bg-subtle px-3 py-1 text-xs font-medium text-body">
                   Coming soon
                 </span>
-                <p className="text-sm text-[#475569] mt-3 max-w-lg">
+                <p className="text-sm text-body mt-3 max-w-lg">
                   Two-factor authentication and session management are on the roadmap. Your
                   sessions already expire automatically and each agency only sees its own data.
                 </p>

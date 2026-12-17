@@ -102,7 +102,7 @@ export function UploadDocumentModal({ open, onClose, defaultClientId, initialFil
           <button
             type="button"
             onClick={onClose}
-            className="h-10 px-4 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] text-sm font-medium text-[#111827]"
+            className="h-10 px-4 rounded-lg border border-line bg-surface hover:bg-canvas text-sm font-medium text-ink"
           >
             Cancel
           </button>
@@ -110,7 +110,7 @@ export function UploadDocumentModal({ open, onClose, defaultClientId, initialFil
             type="submit"
             form="upload-doc-form"
             disabled={saving || !file || !clientId}
-            className="h-10 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            className="h-10 px-4 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {saving ? 'Uploading...' : 'Upload'}
           </button>
@@ -119,14 +119,14 @@ export function UploadDocumentModal({ open, onClose, defaultClientId, initialFil
     >
       <form id="upload-doc-form" onSubmit={handleSubmit} className="space-y-4">
         {noClients && (
-          <p className="text-sm text-[#B45309] bg-[#FFFBEB] border border-[#FDE68A] rounded-lg p-3">
+          <p className="text-sm text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/35 rounded-lg p-3">
             Create a client first. Every document belongs to a client.
           </p>
         )}
 
         <div
           onClick={() => fileInputRef.current?.click()}
-          className="border border-dashed border-[#CBD5E1] hover:border-[#635BFF] rounded-xl p-6 text-center bg-[#F8FAFC] cursor-pointer transition-colors"
+          className="border border-dashed border-line hover:border-brand rounded-xl p-6 text-center bg-canvas cursor-pointer transition-colors"
         >
           <input
             ref={fileInputRef}
@@ -135,27 +135,27 @@ export function UploadDocumentModal({ open, onClose, defaultClientId, initialFil
             onChange={handleFileChange}
             className="hidden"
           />
-          <div className="h-10 w-10 rounded-lg bg-white border border-[#E5E7EB] mx-auto flex items-center justify-center text-[#635BFF]">
+          <div className="h-10 w-10 rounded-lg bg-surface border border-line mx-auto flex items-center justify-center text-brand">
             {file ? <FileText className="h-5 w-5" /> : <Upload className="h-5 w-5" />}
           </div>
-          <p className="text-sm font-semibold text-[#111827] mt-3">
+          <p className="text-sm font-semibold text-ink mt-3">
             {file ? file.name : 'Click to choose a file'}
           </p>
-          <p className="text-xs text-[#64748B] mt-1">
+          <p className="text-xs text-muted mt-1">
             {file ? formatSize(file.size) : `PDF, DOCX, TXT, or CSV up to ${MAX_MB} MB`}
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="doc-client" className="block text-xs font-semibold text-[#111827] mb-1.5">
+            <label htmlFor="doc-client" className="block text-xs font-semibold text-ink mb-1.5">
               Client *
             </label>
             <select
               id="doc-client"
               value={clientId}
               onChange={(e) => setClientId(e.target.value)}
-              className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+              className="w-full h-10 px-3 rounded-lg border border-line bg-surface text-sm text-ink focus:outline-none focus:border-brand"
             >
               {clients.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -166,14 +166,14 @@ export function UploadDocumentModal({ open, onClose, defaultClientId, initialFil
           </div>
 
           <div>
-            <label htmlFor="doc-cat" className="block text-xs font-semibold text-[#111827] mb-1.5">
+            <label htmlFor="doc-cat" className="block text-xs font-semibold text-ink mb-1.5">
               Category
             </label>
             <select
               id="doc-cat"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+              className="w-full h-10 px-3 rounded-lg border border-line bg-surface text-sm text-ink focus:outline-none focus:border-brand"
             >
               {CATEGORIES.map((c) => (
                 <option key={c.value} value={c.value}>

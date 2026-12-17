@@ -27,7 +27,7 @@ export function Avatar({ src, name, size = 'md', accentColor, className }: Avata
         referrerPolicy="no-referrer"
         onError={() => setImgError(true)}
         className={cn(
-          'rounded-full object-cover shrink-0 border border-[#E5E7EB]',
+          'rounded-full object-cover shrink-0 border border-line',
           SIZE_CLASSES[size],
           className
         )}
@@ -41,7 +41,7 @@ export function Avatar({ src, name, size = 'md', accentColor, className }: Avata
       style={accentColor ? { backgroundColor: `${accentColor}16`, color: accentColor } : undefined}
       className={cn(
         'rounded-full shrink-0 flex items-center justify-center font-semibold tracking-tight select-none border border-black/5',
-        !accentColor && 'bg-[#EEF2FF] text-[#635BFF]',
+        !accentColor && 'bg-brand/10 text-brand',
         SIZE_CLASSES[size],
         className
       )}

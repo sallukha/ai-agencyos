@@ -13,22 +13,22 @@ function Shell({ eyebrow, title, subtitle, message, children }: {
   children: ReactNode;
 }) {
   return (
-    <main className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4 sm:p-8">
-      <section className="w-full max-w-[460px] bg-white rounded-3xl border border-[#E5E7EB] shadow-[0_24px_80px_-36px_rgba(17,24,39,.24)] px-6 py-10 sm:px-10">
-        <div className="flex items-center gap-2 font-bold text-[#111827] mb-8">
-          <span className="w-9 h-9 bg-[#EEF2FF] text-[#635BFF] rounded-xl flex items-center justify-center">
+    <main className="min-h-screen bg-canvas flex items-center justify-center p-4 sm:p-8">
+      <section className="w-full max-w-[460px] bg-surface rounded-3xl border border-line shadow-[0_24px_80px_-36px_rgba(17,24,39,.24)] px-6 py-10 sm:px-10">
+        <div className="flex items-center gap-2 font-bold text-ink mb-8">
+          <span className="w-9 h-9 bg-brand/10 text-brand rounded-xl flex items-center justify-center">
             <Sparkles size={18} />
           </span>
           AgencyOS
         </div>
-        <p className="text-sm font-semibold text-[#635BFF]">{eyebrow}</p>
-        <h1 className="font-display text-3xl font-bold text-[#111827] mt-2">{title}</h1>
-        <p className="text-sm text-[#64748B] mt-2">{subtitle}</p>
+        <p className="text-sm font-semibold text-brand">{eyebrow}</p>
+        <h1 className="font-display text-3xl font-bold text-ink mt-2">{title}</h1>
+        <p className="text-sm text-muted mt-2">{subtitle}</p>
         {message && (
           <div
             role="status"
             className={`mt-6 rounded-xl px-4 py-3 flex gap-2.5 text-sm ${
-              message.ok ? 'bg-[#F0FDFA] text-[#0F766E]' : 'bg-[#FEF2F2] text-[#B91C1C]'
+              message.ok ? 'bg-teal-500/10 text-teal-700 dark:text-teal-300' : 'bg-red-500/10 text-red-700 dark:text-red-300'
             }`}
           >
             {message.ok ? (
@@ -40,8 +40,8 @@ function Shell({ eyebrow, title, subtitle, message, children }: {
           </div>
         )}
         {children}
-        <p className="text-center text-sm text-[#64748B] mt-7">
-          <Link to="/login" className="font-semibold text-[#635BFF] hover:text-[#5248E5]">
+        <p className="text-center text-sm text-muted mt-7">
+          <Link to="/login" className="font-semibold text-brand hover:text-brand-hover">
             Back to sign in
           </Link>
         </p>
@@ -51,7 +51,7 @@ function Shell({ eyebrow, title, subtitle, message, children }: {
 }
 
 const submitClass =
-  'w-full h-12 rounded-xl bg-[#635BFF] hover:bg-[#5248E5] disabled:opacity-70 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors';
+  'w-full h-12 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-70 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors';
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -91,7 +91,7 @@ export function ForgotPasswordPage() {
       {!done && (
         <form onSubmit={submit} className="mt-8 space-y-5" noValidate>
           <label className="block">
-            <span className="block text-sm font-medium text-[#334155] mb-2">Work email</span>
+            <span className="block text-sm font-medium text-body mb-2">Work email</span>
             <input
               autoComplete="email"
               type="email"
@@ -160,7 +160,7 @@ export function ResetPasswordPage() {
       {!invalid && !done && (
         <form onSubmit={submit} className="mt-8 space-y-5" noValidate>
           <label className="block">
-            <span className="block text-sm font-medium text-[#334155] mb-2">New password</span>
+            <span className="block text-sm font-medium text-body mb-2">New password</span>
             <input
               autoComplete="new-password"
               type="password"
@@ -174,7 +174,7 @@ export function ResetPasswordPage() {
             />
           </label>
           <label className="block">
-            <span className="block text-sm font-medium text-[#334155] mb-2">Confirm new password</span>
+            <span className="block text-sm font-medium text-body mb-2">Confirm new password</span>
             <input
               autoComplete="new-password"
               type="password"
@@ -194,7 +194,7 @@ export function ResetPasswordPage() {
       )}
       {invalid && (
         <p className="text-center text-sm mt-6">
-          <Link to="/forgot-password" className="font-semibold text-[#635BFF] hover:text-[#5248E5]">
+          <Link to="/forgot-password" className="font-semibold text-brand hover:text-brand-hover">
             Request a new reset link
           </Link>
         </p>

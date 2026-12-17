@@ -430,3 +430,19 @@ CREATE TABLE IF NOT EXISTS "NotificationRead" (
   "readAt"          TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY ("userId", "agencyId", "notificationKey")
 );
+
+-- Integrations (Slack, Email alerts). Secret (webhook) encrypted rehta hai.
+CREATE TABLE IF NOT EXISTS "Integration" (
+  id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  "agencyId" TEXT NOT NULL REFERENCES "Agency"(id) ON DELETE CASCADE,
+  type TEXT NOT NULL CHECK (type IN ('SLACK', 'EMAIL')),
+  enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  "secretEncrypted" TEXT,
+  events TEXT[] NOT NULL DEFAULT ARRAY['APPROVAL_SUBMITTED','APPROVAL_DECIDED','CLIENT_DECIDED'],
+  "lastStatus" TEXT,
+  "lastError" TEXT,
+  "lastSentAt" TIMESTAMPTZ,
+  "createdAt" TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE ("agencyId", type)
+);

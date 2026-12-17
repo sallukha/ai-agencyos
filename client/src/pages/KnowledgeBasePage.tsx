@@ -108,8 +108,8 @@ export function KnowledgeBasePage() {
   };
 
   const fileIcon = (type: DocumentType) => {
-    if (type === 'CSV') return <FileSpreadsheet className="h-4 w-4 text-[#14B8A6]" />;
-    return <FileText className="h-4 w-4 text-[#635BFF]" />;
+    if (type === 'CSV') return <FileSpreadsheet className="h-4 w-4 text-accent" />;
+    return <FileText className="h-4 w-4 text-brand" />;
   };
 
   return (
@@ -117,15 +117,15 @@ export function KnowledgeBasePage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#111827]">Knowledge Base</h1>
-          <p className="text-sm text-[#64748B] mt-1">
+          <h1 className="text-2xl font-bold tracking-tight text-ink">Knowledge Base</h1>
+          <p className="text-sm text-muted mt-1">
             Give your AI agents the business knowledge they need.
           </p>
         </div>
         <button
           type="button"
           onClick={() => setUploadOpen(true)}
-          className="h-10 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
+          className="h-10 px-4 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
         >
           <Upload className="h-4 w-4" />
           <span>Upload Document</span>
@@ -143,30 +143,30 @@ export function KnowledgeBasePage() {
         onClick={() => setUploadOpen(true)}
         className={`rounded-xl border border-dashed p-5 flex flex-col sm:flex-row items-center justify-between gap-4 cursor-pointer transition-colors ${
           dragActive
-            ? 'border-[#635BFF] bg-[#635BFF]/[0.05]'
-            : 'border-[#CBD5E1] bg-white hover:border-[#635BFF]/50'
+            ? 'border-brand bg-brand/[0.05]'
+            : 'border-line bg-surface hover:border-brand/50'
         }`}
       >
         <div className="flex items-center gap-3.5 text-center sm:text-left">
-          <div className="h-10 w-10 rounded-lg bg-[#635BFF]/[0.08] text-[#635BFF] flex items-center justify-center shrink-0">
+          <div className="h-10 w-10 rounded-lg bg-brand/[0.08] text-brand flex items-center justify-center shrink-0">
             <Upload className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-sm font-semibold text-[#111827]">
+            <p className="text-sm font-semibold text-ink">
               Drag &amp; drop brand guidelines, service PDFs, or SEO briefs here
             </p>
-            <p className="text-xs text-[#64748B] mt-0.5">
+            <p className="text-xs text-muted mt-0.5">
               PDF, DOCX, CSV, or TXT · up to 10 MB
             </p>
           </div>
         </div>
-        <span className="h-9 px-3.5 rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] text-xs font-semibold text-[#111827] inline-flex items-center whitespace-nowrap shrink-0">
+        <span className="h-9 px-3.5 rounded-lg border border-line bg-canvas text-xs font-semibold text-ink inline-flex items-center whitespace-nowrap shrink-0">
           Browse Files
         </span>
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-white rounded-xl border border-[#E5E7EB] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="bg-surface rounded-xl border border-line p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
           <SearchInput
             value={search}
@@ -179,7 +179,7 @@ export function KnowledgeBasePage() {
             aria-label="Filter by client"
             value={clientFilter}
             onChange={(e) => setClientFilter(e.target.value)}
-            className="h-10 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+            className="h-10 px-3 rounded-lg border border-line bg-surface text-sm text-ink focus:outline-none focus:border-brand"
           >
             <option value="all">All Clients</option>
             {clients.map((c) => (
@@ -193,7 +193,7 @@ export function KnowledgeBasePage() {
             aria-label="Filter by document type"
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value as 'ALL' | DocumentType)}
-            className="h-10 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+            className="h-10 px-3 rounded-lg border border-line bg-surface text-sm text-ink focus:outline-none focus:border-brand"
           >
             <option value="ALL">All Formats</option>
             <option value="PDF">PDF</option>
@@ -203,7 +203,7 @@ export function KnowledgeBasePage() {
           </select>
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-[#F8FAFC] border border-[#E5E7EB] rounded-lg self-start lg:self-auto">
+        <div className="flex items-center gap-1 p-1 bg-canvas border border-line rounded-lg self-start lg:self-auto">
           {(['all', 'uploaded', 'indexed', 'processing', 'failed'] as const).map((status) => (
             <button
               key={status}
@@ -211,8 +211,8 @@ export function KnowledgeBasePage() {
               onClick={() => setStatusFilter(status)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors capitalize whitespace-nowrap ${
                 statusFilter === status
-                  ? 'bg-white text-[#111827] shadow-xs'
-                  : 'text-[#64748B] hover:text-[#111827]'
+                  ? 'bg-surface text-ink shadow-xs'
+                  : 'text-muted hover:text-ink'
               }`}
             >
               {status}
@@ -233,11 +233,11 @@ export function KnowledgeBasePage() {
               onAction={() => setUploadOpen(true)}
             />
           ) : (
-            <div className="bg-white rounded-xl border border-[#E5E7EB] overflow-hidden">
+            <div className="bg-surface rounded-xl border border-line overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-[#E5E7EB] bg-[#F8FAFC] text-xs font-semibold text-[#64748B]">
+                    <tr className="border-b border-line bg-canvas text-xs font-semibold text-muted">
                       <th className="px-4 py-3">Document</th>
                       <th className="px-4 py-3">Client</th>
                       <th className="px-4 py-3 text-right">Size</th>
@@ -246,7 +246,7 @@ export function KnowledgeBasePage() {
                       <th className="px-4 py-3 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F1F5F9] text-sm">
+                  <tbody className="divide-y divide-line-soft text-sm">
                     {filteredDocs.map((doc) => {
                       const isSelected = selectedDoc?.id === doc.id;
                       const client = getClientById(doc.clientId);
@@ -255,31 +255,31 @@ export function KnowledgeBasePage() {
                           key={doc.id}
                           onClick={() => setSelectedDocId(doc.id)}
                           className={`cursor-pointer transition-colors ${
-                            isSelected ? 'bg-[#635BFF]/[0.04]' : 'hover:bg-[#F8FAFC]'
+                            isSelected ? 'bg-brand/[0.04]' : 'hover:bg-canvas'
                           }`}
                         >
                           <td className="px-4 py-3.5">
                             <div className="flex items-center gap-3 min-w-0">
-                              <div className="h-8 w-8 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] flex items-center justify-center shrink-0">
+                              <div className="h-8 w-8 rounded-lg bg-canvas border border-line flex items-center justify-center shrink-0">
                                 {fileIcon(doc.type)}
                               </div>
                               <div className="min-w-0">
-                                <p className="font-medium text-[#111827] truncate max-w-[220px]">
+                                <p className="font-medium text-ink truncate max-w-[220px]">
                                   {doc.name}
                                 </p>
-                                <p className="text-xs text-[#64748B]">
+                                <p className="text-xs text-muted">
                                   {doc.type} · {doc.chunks} chunks
                                 </p>
                               </div>
                             </div>
                           </td>
-                          <td className="px-4 py-3.5 text-[#475569] whitespace-nowrap">
+                          <td className="px-4 py-3.5 text-body whitespace-nowrap">
                             {client?.name ?? 'General'}
                           </td>
-                          <td className="px-4 py-3.5 text-right font-mono text-xs text-[#64748B] tabular-nums whitespace-nowrap">
+                          <td className="px-4 py-3.5 text-right font-mono text-xs text-muted tabular-nums whitespace-nowrap">
                             {doc.size}
                           </td>
-                          <td className="px-4 py-3.5 text-xs text-[#64748B] tabular-nums whitespace-nowrap">
+                          <td className="px-4 py-3.5 text-xs text-muted tabular-nums whitespace-nowrap">
                             {doc.uploadDate}
                           </td>
                           <td className="px-4 py-3.5">
@@ -294,7 +294,7 @@ export function KnowledgeBasePage() {
                                 <button
                                   type="button"
                                   aria-label={`More actions for ${doc.name}`}
-                                  className="h-8 w-8 rounded-lg inline-flex items-center justify-center text-[#64748B] hover:text-[#111827] hover:bg-white"
+                                  className="h-8 w-8 rounded-lg inline-flex items-center justify-center text-muted hover:text-ink hover:bg-surface"
                                 >
                                   <MoreHorizontal className="h-4 w-4" />
                                 </button>

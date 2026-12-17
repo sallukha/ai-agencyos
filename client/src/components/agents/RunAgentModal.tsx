@@ -51,9 +51,9 @@ function describeStep(step: AgentRunStepItem): string | null {
 function StatusPill({ status }: { status: AgentRunItem['status'] }) {
   const styles: Record<AgentRunItem['status'], string> = {
     QUEUED: 'bg-slate-100 text-slate-600',
-    RUNNING: 'bg-indigo-50 text-[#635BFF]',
-    SUCCEEDED: 'bg-green-50 text-[#15803D]',
-    FAILED: 'bg-red-50 text-[#DC2626]',
+    RUNNING: 'bg-indigo-50 text-brand',
+    SUCCEEDED: 'bg-green-50 text-emerald-700 dark:text-emerald-300',
+    FAILED: 'bg-red-50 text-red-600 dark:text-red-400',
     CANCELLED: 'bg-slate-100 text-slate-600',
   };
   const labels: Record<AgentRunItem['status'], string> = {
@@ -165,7 +165,7 @@ export function RunAgentModal({ open, agent, initialRunId, onClose, onFinished }
           <button
             type="button"
             onClick={onClose}
-            className="h-10 px-4 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] text-sm font-medium text-[#111827] transition-colors"
+            className="h-10 px-4 rounded-lg border border-line bg-surface hover:bg-canvas text-sm font-medium text-ink transition-colors"
           >
             Close
           </button>
@@ -174,7 +174,7 @@ export function RunAgentModal({ open, agent, initialRunId, onClose, onFinished }
               type="submit"
               form="run-agent-form"
               disabled={submitting || clients.length === 0}
-              className="h-10 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] disabled:opacity-60 text-white text-sm font-medium transition-colors inline-flex items-center gap-2"
+              className="h-10 px-4 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-60 text-white text-sm font-medium transition-colors inline-flex items-center gap-2"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               <span>Run Agent</span>
@@ -188,7 +188,7 @@ export function RunAgentModal({ open, agent, initialRunId, onClose, onFinished }
                 onClose();
                 navigate(target);
               }}
-              className="h-10 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] text-white text-sm font-medium inline-flex items-center gap-2"
+              className="h-10 px-4 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-medium inline-flex items-center gap-2"
             >
               <FileText className="h-4 w-4" />
               <span>Open in Content Studio</span>
@@ -200,18 +200,18 @@ export function RunAgentModal({ open, agent, initialRunId, onClose, onFinished }
       {showForm ? (
         <form id="run-agent-form" onSubmit={handleStart} className="space-y-4">
           {clients.length === 0 ? (
-            <p className="text-sm text-[#475569]">Add a client first, then you can run this agent for them.</p>
+            <p className="text-sm text-body">Add a client first, then you can run this agent for them.</p>
           ) : (
             <>
               <div>
-                <label htmlFor="run-client" className="block text-xs font-semibold text-[#111827] mb-1.5">
+                <label htmlFor="run-client" className="block text-xs font-semibold text-ink mb-1.5">
                   Client
                 </label>
                 <select
                   id="run-client"
                   value={clientId}
                   onChange={(e) => setClientId(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] bg-white text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+                  className="w-full h-10 px-3 rounded-lg border border-line bg-surface text-sm text-ink focus:outline-none focus:border-brand"
                 >
                   {clients.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -222,7 +222,7 @@ export function RunAgentModal({ open, agent, initialRunId, onClose, onFinished }
               </div>
 
               <div>
-                <label htmlFor="run-task" className="block text-xs font-semibold text-[#111827] mb-1.5">
+                <label htmlFor="run-task" className="block text-xs font-semibold text-ink mb-1.5">
                   Task
                 </label>
                 <textarea
@@ -234,9 +234,9 @@ export function RunAgentModal({ open, agent, initialRunId, onClose, onFinished }
                   value={task}
                   onChange={(e) => setTask(e.target.value)}
                   placeholder="e.g. Write a blog post about choosing the right cricket coaching for kids aged 6-14."
-                  className="w-full p-3 rounded-lg border border-[#E5E7EB] text-sm text-[#111827] leading-relaxed focus:outline-none focus:border-[#635BFF]"
+                  className="w-full p-3 rounded-lg border border-line text-sm text-ink leading-relaxed focus:outline-none focus:border-brand"
                 />
-                <p className="text-xs text-[#64748B] mt-1.5">
+                <p className="text-xs text-muted mt-1.5">
                   The agent only uses this client&apos;s profile and uploaded documents. Missing facts become placeholders.
                 </p>
               </div>
@@ -249,7 +249,7 @@ export function RunAgentModal({ open, agent, initialRunId, onClose, onFinished }
           {run && (
             <div className="flex items-center justify-between gap-3">
               <StatusPill status={run.status} />
-              <span className="text-xs text-[#64748B] tabular-nums">
+              <span className="text-xs text-muted tabular-nums">
                 {run.inputTokens + run.outputTokens > 0
                   ? `${(run.inputTokens + run.outputTokens).toLocaleString()} tokens`
                   : ''}
@@ -259,27 +259,27 @@ export function RunAgentModal({ open, agent, initialRunId, onClose, onFinished }
 
           {run && (
             <div>
-              <h4 className="text-xs font-semibold text-[#111827] mb-1.5">Task</h4>
-              <p className="text-sm text-[#475569] leading-relaxed whitespace-pre-wrap">{run.task}</p>
+              <h4 className="text-xs font-semibold text-ink mb-1.5">Task</h4>
+              <p className="text-sm text-body leading-relaxed whitespace-pre-wrap">{run.task}</p>
             </div>
           )}
 
           <div>
-            <h4 className="text-xs font-semibold text-[#111827] mb-2">What the agent did</h4>
+            <h4 className="text-xs font-semibold text-ink mb-2">What the agent did</h4>
             {timeline.length === 0 ? (
-              <p className="text-xs text-[#64748B]">
+              <p className="text-xs text-muted">
                 {finished ? 'No steps were recorded.' : 'Waiting for the agent to start...'}
               </p>
             ) : (
               <ul className="space-y-2">
                 {timeline.map((line, idx) => (
-                  <li key={idx} className="flex items-start gap-2 text-sm text-[#334155]">
-                    <CheckCircle2 className="h-4 w-4 text-[#15803D] mt-0.5 shrink-0" />
+                  <li key={idx} className="flex items-start gap-2 text-sm text-body">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-300 mt-0.5 shrink-0" />
                     <span>{line}</span>
                   </li>
                 ))}
                 {run && !finished && (
-                  <li className="flex items-center gap-2 text-sm text-[#64748B]">
+                  <li className="flex items-center gap-2 text-sm text-muted">
                     <Loader2 className="h-4 w-4 animate-spin shrink-0" />
                     <span>Working...</span>
                   </li>
@@ -290,12 +290,12 @@ export function RunAgentModal({ open, agent, initialRunId, onClose, onFinished }
 
           {run?.status === 'SUCCEEDED' && run.output && (
             <div>
-              <h4 className="text-xs font-semibold text-[#111827] mb-1.5">Result</h4>
-              <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] text-sm text-[#334155] leading-relaxed whitespace-pre-wrap">
+              <h4 className="text-xs font-semibold text-ink mb-1.5">Result</h4>
+              <div className="p-3 rounded-lg bg-canvas border border-line text-sm text-body leading-relaxed whitespace-pre-wrap">
                 {run.output}
               </div>
               {run.draftId && (
-                <p className="text-xs text-[#64748B] mt-2">
+                <p className="text-xs text-muted mt-2">
                   The draft is saved in Content Studio. Review it there and send it for approval.
                 </p>
               )}
@@ -303,14 +303,14 @@ export function RunAgentModal({ open, agent, initialRunId, onClose, onFinished }
           )}
 
           {run?.status === 'FAILED' && (
-            <div className="flex items-start gap-2 p-3 rounded-lg bg-red-50 border border-red-100 text-sm text-[#B91C1C]">
+            <div className="flex items-start gap-2 p-3 rounded-lg bg-red-50 border border-red-100 text-sm text-red-700 dark:text-red-300">
               <XCircle className="h-4 w-4 mt-0.5 shrink-0" />
               <span>{run.error ?? 'The run failed.'}</span>
             </div>
           )}
 
           {timedOut && !finished && (
-            <p className="text-xs text-[#B45309]">
+            <p className="text-xs text-amber-700 dark:text-amber-300">
               This run is taking longer than expected. Close this window and check again in a minute.
             </p>
           )}

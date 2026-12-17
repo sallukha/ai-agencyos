@@ -141,7 +141,10 @@ export async function getReviewByToken(token: string): Promise<PublicReview | nu
 }
 
 export type ClientAction = 'APPROVE' | 'REQUEST_CHANGES';
-export type ClientDecisionResult = { kind: 'ok' } | { kind: 'invalid' } | { kind: 'already' };
+export type ClientDecisionResult =
+  | { kind: 'ok'; agencyId: string; approvalId: string }
+  | { kind: 'invalid' }
+  | { kind: 'already' };
 
 export async function decideByToken(input: {
   token: string;
@@ -188,6 +191,6 @@ export async function decideByToken(input: {
         [link.agencyId, link.approvalId],
       );
     }
-    return { kind: 'ok' };
+    return { kind: 'ok', agencyId: link.agencyId, approvalId: link.approvalId };
   });
 }

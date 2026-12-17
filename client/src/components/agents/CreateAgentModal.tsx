@@ -69,7 +69,7 @@ export function CreateAgentModal({ open, onClose, onCreated }: CreateAgentModalP
           <button
             type="button"
             onClick={onClose}
-            className="h-10 px-4 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] text-sm font-medium text-[#111827] transition-colors"
+            className="h-10 px-4 rounded-lg border border-line bg-surface hover:bg-canvas text-sm font-medium text-ink transition-colors"
           >
             Cancel
           </button>
@@ -77,7 +77,7 @@ export function CreateAgentModal({ open, onClose, onCreated }: CreateAgentModalP
             type="submit"
             form="create-agent-form"
             disabled={!selected || submitting}
-            className="h-10 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] disabled:opacity-60 text-white text-sm font-medium transition-colors inline-flex items-center gap-2"
+            className="h-10 px-4 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-60 text-white text-sm font-medium transition-colors inline-flex items-center gap-2"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
             <span>Create Agent</span>
@@ -87,7 +87,7 @@ export function CreateAgentModal({ open, onClose, onCreated }: CreateAgentModalP
     >
       <form id="create-agent-form" onSubmit={handleSubmit} className="space-y-4">
         {loading ? (
-          <p className="text-sm text-[#64748B]">Loading templates...</p>
+          <p className="text-sm text-muted">Loading templates...</p>
         ) : (
           <div className="grid grid-cols-1 gap-3">
             {templates.map((t) => (
@@ -97,19 +97,19 @@ export function CreateAgentModal({ open, onClose, onCreated }: CreateAgentModalP
                 onClick={() => setSelectedKey(t.key)}
                 className={`text-left p-4 rounded-xl border transition-colors ${
                   selectedKey === t.key
-                    ? 'border-[#635BFF] bg-[#635BFF]/[0.04]'
-                    : 'border-[#E5E7EB] bg-white hover:border-[#CBD5E1]'
+                    ? 'border-brand bg-brand/[0.04]'
+                    : 'border-line bg-surface hover:border-line'
                 }`}
               >
-                <p className="text-sm font-semibold text-[#111827]">{t.name}</p>
-                <p className="text-xs text-[#64748B] mt-1 leading-relaxed">{t.description}</p>
+                <p className="text-sm font-semibold text-ink">{t.name}</p>
+                <p className="text-xs text-muted mt-1 leading-relaxed">{t.description}</p>
               </button>
             ))}
           </div>
         )}
 
         <div>
-          <label htmlFor="agent-name" className="block text-xs font-semibold text-[#111827] mb-1.5">
+          <label htmlFor="agent-name" className="block text-xs font-semibold text-ink mb-1.5">
             Agent Name (optional)
           </label>
           <input
@@ -119,17 +119,17 @@ export function CreateAgentModal({ open, onClose, onCreated }: CreateAgentModalP
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={selected ? selected.name : 'Agent name'}
-            className="w-full h-10 px-3 rounded-lg border border-[#E5E7EB] text-sm text-[#111827] focus:outline-none focus:border-[#635BFF]"
+            className="w-full h-10 px-3 rounded-lg border border-line text-sm text-ink focus:outline-none focus:border-brand"
           />
-          <p className="text-xs text-[#64748B] mt-1.5">
+          <p className="text-xs text-muted mt-1.5">
             Leave empty to use the template name. Names must be unique within your agency.
           </p>
         </div>
 
         {selected && (
           <div>
-            <h4 className="text-xs font-semibold text-[#111827] mb-2">Instructions this agent follows</h4>
-            <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] text-xs text-[#475569] leading-relaxed max-h-40 overflow-y-auto whitespace-pre-wrap">
+            <h4 className="text-xs font-semibold text-ink mb-2">Instructions this agent follows</h4>
+            <div className="p-3 rounded-lg bg-canvas border border-line text-xs text-body leading-relaxed max-h-40 overflow-y-auto whitespace-pre-wrap">
               {selected.systemPrompt}
             </div>
           </div>

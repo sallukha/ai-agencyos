@@ -111,30 +111,30 @@ export function ClientReviewPanel({ approvalId, content, factCheck, clientId, dr
   const sendLabel = status === 'NONE' ? 'Send to client' : status === 'WAITING' ? 'Create new link' : 'Send new link';
 
   return (
-    <div className="p-3 rounded-lg border border-[#E5E7EB] bg-white space-y-2.5">
-      <p className="text-xs font-semibold text-[#111827]">Client review</p>
+    <div className="p-3 rounded-lg border border-line bg-surface space-y-2.5">
+      <p className="text-xs font-semibold text-ink">Client review</p>
 
       {!review && !error && (
-        <p className="text-xs text-[#64748B] flex items-center gap-1.5">
+        <p className="text-xs text-muted flex items-center gap-1.5">
           <Loader2 className="h-3.5 w-3.5 animate-spin" /> Checking...
         </p>
       )}
 
       {status === 'NONE' && review && (
-        <p className="text-xs text-[#64748B]">Not sent to the client yet. They can approve it without an account.</p>
+        <p className="text-xs text-muted">Not sent to the client yet. They can approve it without an account.</p>
       )}
       {status === 'WAITING' && (
-        <p className="text-xs text-[#B45309] bg-[#FFFBEB] border border-[#FDE68A] rounded-lg p-2">
+        <p className="text-xs text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/35 rounded-lg p-2">
           Waiting for the client. Link valid until {formatDate(review?.expiresAt ?? null)}.
         </p>
       )}
       {status === 'EXPIRED' && (
-        <p className="text-xs text-[#64748B] bg-[#F8FAFC] border border-[#E5E7EB] rounded-lg p-2">
+        <p className="text-xs text-muted bg-canvas border border-line rounded-lg p-2">
           The client link expired on {formatDate(review?.expiresAt ?? null)}.
         </p>
       )}
       {status === 'APPROVED' && (
-        <p className="text-xs text-[#166534] bg-[#F0FDF4] border border-[#BBF7D0] rounded-lg p-2 flex gap-1.5">
+        <p className="text-xs text-emerald-800 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-2 flex gap-1.5">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>
             Client approved on {formatDate(review?.decidedAt ?? null)}.
@@ -143,7 +143,7 @@ export function ClientReviewPanel({ approvalId, content, factCheck, clientId, dr
         </p>
       )}
       {status === 'CHANGES_REQUESTED' && (
-        <p className="text-xs text-[#B45309] bg-[#FFFBEB] border border-[#FDE68A] rounded-lg p-2 flex gap-1.5">
+        <p className="text-xs text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/35 rounded-lg p-2 flex gap-1.5">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>
             Client asked for changes on {formatDate(review?.decidedAt ?? null)}: {review?.comment}
@@ -152,8 +152,8 @@ export function ClientReviewPanel({ approvalId, content, factCheck, clientId, dr
       )}
 
       {share && (
-        <div className="rounded-lg border border-[#C7D2FE] bg-[#EEF2FF] p-2.5 space-y-2">
-          <p className="text-[11px] text-[#475569]">
+        <div className="rounded-lg border border-brand/30 bg-brand/10 p-2.5 space-y-2">
+          <p className="text-[11px] text-body">
             Shown only once. Valid until {formatDate(share.expiresAt)}. Works for one answer.
           </p>
           <input
@@ -161,13 +161,13 @@ export function ClientReviewPanel({ approvalId, content, factCheck, clientId, dr
             value={share.link}
             aria-label="Client review link"
             onFocus={(e) => e.currentTarget.select()}
-            className="w-full h-8 px-2 rounded-lg border border-[#E5E7EB] bg-white text-[11px]"
+            className="w-full h-8 px-2 rounded-lg border border-line bg-surface text-[11px]"
           />
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => void copy(share.link)}
-              className="h-8 px-3 rounded-lg bg-[#635BFF] text-white text-xs font-semibold"
+              className="h-8 px-3 rounded-lg bg-brand text-white text-xs font-semibold"
             >
               {copied ? 'Copied!' : 'Copy link'}
             </button>
@@ -175,7 +175,7 @@ export function ClientReviewPanel({ approvalId, content, factCheck, clientId, dr
               href={`https://wa.me/?text=${encodeURIComponent(`Hi! Please review this draft and tell us if it is good to go: ${share.link}`)}`}
               target="_blank"
               rel="noreferrer"
-              className="h-8 px-3 inline-flex items-center rounded-lg border border-[#E5E7EB] bg-white text-xs font-medium text-[#111827]"
+              className="h-8 px-3 inline-flex items-center rounded-lg border border-line bg-surface text-xs font-medium text-ink"
             >
               Share on WhatsApp
             </a>
@@ -185,7 +185,7 @@ export function ClientReviewPanel({ approvalId, content, factCheck, clientId, dr
 
       {confirm && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-2.5 space-y-2">
-          <p className="text-xs font-semibold text-[#B91C1C]">Check before sending to the client:</p>
+          <p className="text-xs font-semibold text-red-700 dark:text-red-300">Check before sending to the client:</p>
           <ul className="list-disc pl-4 text-xs text-[#7F1D1D] space-y-1">
             {warnings.map((warning) => (
               <li key={warning}>{warning}</li>
@@ -196,14 +196,14 @@ export function ClientReviewPanel({ approvalId, content, factCheck, clientId, dr
               type="button"
               disabled={busy}
               onClick={() => void send()}
-              className="h-8 px-3 rounded-lg bg-[#DC2626] text-white text-xs font-semibold disabled:opacity-60"
+              className="h-8 px-3 rounded-lg bg-red-600 text-white text-xs font-semibold disabled:opacity-60"
             >
               Send anyway
             </button>
             <button
               type="button"
               onClick={() => setConfirm(false)}
-              className="h-8 px-3 rounded-lg border border-[#E5E7EB] bg-white text-xs font-medium text-[#111827]"
+              className="h-8 px-3 rounded-lg border border-line bg-surface text-xs font-medium text-ink"
             >
               Go back
             </button>
@@ -219,7 +219,7 @@ export function ClientReviewPanel({ approvalId, content, factCheck, clientId, dr
             type="button"
             disabled={busy || !review}
             onClick={() => (warnings.length > 0 ? setConfirm(true) : void send())}
-            className="h-8 px-3 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+            className="h-8 px-3 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5"
           >
             {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {sendLabel}
@@ -229,7 +229,7 @@ export function ClientReviewPanel({ approvalId, content, factCheck, clientId, dr
               type="button"
               disabled={busy}
               onClick={() => void cancelLink()}
-              className="h-8 px-3 rounded-lg border border-red-200 bg-white hover:bg-red-50 disabled:opacity-60 text-[#DC2626] text-xs font-medium"
+              className="h-8 px-3 rounded-lg border border-red-200 bg-surface hover:bg-red-50 disabled:opacity-60 text-red-600 dark:text-red-400 text-xs font-medium"
             >
               Cancel link
             </button>
@@ -238,7 +238,7 @@ export function ClientReviewPanel({ approvalId, content, factCheck, clientId, dr
             <button
               type="button"
               onClick={() => navigate(`/content-studio?client=${clientId}&draft=${draftId}`)}
-              className="h-8 px-3 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#111827]"
+              className="h-8 px-3 rounded-lg border border-line bg-surface hover:bg-canvas text-xs font-semibold text-ink"
             >
               Edit in Studio
             </button>

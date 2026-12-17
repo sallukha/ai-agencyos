@@ -25,11 +25,11 @@ const STATUS_LABEL: Record<AgentRunItem['status'], string> = {
 };
 
 const STATUS_COLOR: Record<AgentRunItem['status'], string> = {
-  QUEUED: 'text-[#64748B]',
-  RUNNING: 'text-[#635BFF]',
-  SUCCEEDED: 'text-[#15803D]',
-  FAILED: 'text-[#DC2626]',
-  CANCELLED: 'text-[#64748B]',
+  QUEUED: 'text-muted',
+  RUNNING: 'text-brand',
+  SUCCEEDED: 'text-emerald-700 dark:text-emerald-300',
+  FAILED: 'text-red-600 dark:text-red-400',
+  CANCELLED: 'text-muted',
 };
 
 export function AgentDetailModal({
@@ -92,7 +92,7 @@ export function AgentDetailModal({
             <button
               type="button"
               onClick={() => onToggleStatus(agent)}
-              className="h-10 px-4 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F8FAFC] text-sm font-medium text-[#111827] inline-flex items-center gap-2"
+              className="h-10 px-4 rounded-lg border border-line bg-surface hover:bg-canvas text-sm font-medium text-ink inline-flex items-center gap-2"
             >
               {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
               <span>{paused ? 'Activate Agent' : 'Pause Agent'}</span>
@@ -102,7 +102,7 @@ export function AgentDetailModal({
             type="button"
             disabled={!canRun || paused}
             onClick={() => onRun(agent)}
-            className="h-10 px-4 rounded-lg bg-[#635BFF] hover:bg-[#5248E5] disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium inline-flex items-center gap-2"
+            className="h-10 px-4 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium inline-flex items-center gap-2"
           >
             <Play className="h-4 w-4" />
             <span>Run Agent Now</span>
@@ -112,50 +112,50 @@ export function AgentDetailModal({
     >
       <div className="space-y-5">
         <div className="flex items-start gap-4">
-          <div className="h-11 w-11 rounded-lg bg-[#635BFF]/[0.08] text-[#635BFF] flex items-center justify-center shrink-0">
+          <div className="h-11 w-11 rounded-lg bg-brand/[0.08] text-brand flex items-center justify-center shrink-0">
             {getAgentIcon(agent.iconKey)}
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-3">
               <StatusBadge status={agent.status} />
-              <span className="text-xs text-[#64748B]">Last run {agent.lastExecuted}</span>
+              <span className="text-xs text-muted">Last run {agent.lastExecuted}</span>
             </div>
-            <p className="text-sm text-[#475569] mt-2 leading-relaxed">{agent.description}</p>
+            <p className="text-sm text-body mt-2 leading-relaxed">{agent.description}</p>
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-4 py-4 border-y border-[#E5E7EB]">
+        <div className="grid grid-cols-3 gap-4 py-4 border-y border-line">
           <div>
-            <p className="text-xs text-[#64748B]">Recent Runs</p>
-            <p className="text-lg font-bold text-[#111827] mt-1 tabular-nums font-mono">{runs.length}</p>
+            <p className="text-xs text-muted">Recent Runs</p>
+            <p className="text-lg font-bold text-ink mt-1 tabular-nums font-mono">{runs.length}</p>
           </div>
           <div>
-            <p className="text-xs text-[#64748B]">Success Rate</p>
-            <p className="text-lg font-bold text-[#15803D] mt-1 tabular-nums font-mono">
+            <p className="text-xs text-muted">Success Rate</p>
+            <p className="text-lg font-bold text-emerald-700 dark:text-emerald-300 mt-1 tabular-nums font-mono">
               {stats.rate === null ? '-' : `${stats.rate}%`}
             </p>
           </div>
           <div>
-            <p className="text-xs text-[#64748B]">Avg. Duration</p>
-            <p className="text-lg font-bold text-[#111827] mt-1 tabular-nums font-mono">
+            <p className="text-xs text-muted">Avg. Duration</p>
+            <p className="text-lg font-bold text-ink mt-1 tabular-nums font-mono">
               {stats.avg === null ? '-' : `${stats.avg}s`}
             </p>
           </div>
         </div>
 
         <div>
-          <h4 className="text-xs font-semibold text-[#111827] mb-2">Agent Instructions</h4>
-          <div className="p-4 rounded-lg bg-[#F8FAFC] border border-[#E5E7EB] text-sm text-[#334155] leading-relaxed max-h-40 overflow-y-auto whitespace-pre-wrap">
+          <h4 className="text-xs font-semibold text-ink mb-2">Agent Instructions</h4>
+          <div className="p-4 rounded-lg bg-canvas border border-line text-sm text-body leading-relaxed max-h-40 overflow-y-auto whitespace-pre-wrap">
             {agent.instructions}
           </div>
         </div>
 
         <div>
-          <h4 className="text-xs font-semibold text-[#111827] mb-2">Recent Runs</h4>
+          <h4 className="text-xs font-semibold text-ink mb-2">Recent Runs</h4>
           {loading ? (
-            <p className="text-xs text-[#64748B]">Loading runs...</p>
+            <p className="text-xs text-muted">Loading runs...</p>
           ) : runs.length === 0 ? (
-            <p className="text-xs text-[#64748B]">This agent has not been run yet.</p>
+            <p className="text-xs text-muted">This agent has not been run yet.</p>
           ) : (
             <div className="space-y-1 max-h-56 overflow-y-auto">
               {runs.slice(0, 8).map((r) => (
@@ -163,11 +163,11 @@ export function AgentDetailModal({
                   key={r.id}
                   type="button"
                   onClick={() => onOpenRun?.(agent, r.id)}
-                  className="w-full text-left flex items-center justify-between gap-3 py-2 px-2 rounded-lg hover:bg-[#F8FAFC] transition-colors"
+                  className="w-full text-left flex items-center justify-between gap-3 py-2 px-2 rounded-lg hover:bg-canvas transition-colors"
                 >
                   <div className="min-w-0">
-                    <p className="text-xs font-medium text-[#111827] truncate">{r.task}</p>
-                    <p className="text-[11px] text-[#64748B] mt-0.5 truncate">
+                    <p className="text-xs font-medium text-ink truncate">{r.task}</p>
+                    <p className="text-[11px] text-muted mt-0.5 truncate">
                       {r.clientName} · {r.triggeredByName} · {formatRunDate(r.createdAt)}
                     </p>
                   </div>
