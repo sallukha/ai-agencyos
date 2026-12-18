@@ -25,7 +25,7 @@ Docker applies the auth database schema before starting the API. PostgreSQL data
 ```powershell
 docker compose ps
 docker compose logs -f
-docker compose logs -f api
+docker compose logs -f backend
 docker compose down
 ```
 

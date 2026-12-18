@@ -1,4 +1,8 @@
-export const API = import.meta.env.VITE_API_URL ?? 'http://localhost:4000';
+const configuredApi = import.meta.env.VITE_API_URL;
+const isLocalApi = configuredApi ? /^https?:\/\/(localhost|127\.0\.0\.1)(?=[:/?#]|$)/i.test(configuredApi) : false;
+export const API = import.meta.env.PROD && isLocalApi
+  ? ''
+  : configuredApi ?? (import.meta.env.DEV ? 'http://localhost:4000' : '');
 let accessToken: string | null = null;
 
 export function getAccessToken() { return accessToken; }
