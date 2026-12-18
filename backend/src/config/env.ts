@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 const schema = z.object({
   DATABASE_URL: z.string().min(1),
+  DATABASE_SSL: z.enum(['true', 'false']).optional().transform((value) => value === undefined ? undefined : value === 'true'),
   JWT_ACCESS_SECRET: z.string().min(32),
   REFRESH_TOKEN_SECRET: z.string().min(32),
   FRONTEND_ORIGIN: z.string().url().default('http://localhost:3000'),

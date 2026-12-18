@@ -24,6 +24,7 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-agencyos}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-agencyos}
+      DATABASE_SSL: ${DATABASE_SSL:-false}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in the root .env file}
       REFRESH_TOKEN_SECRET: ${REFRESH_TOKEN_SECRET:?Set REFRESH_TOKEN_SECRET in the root .env file}
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:3000}
