@@ -1,6 +1,8 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { rateLimit } from 'express-rate-limit';
 import cookieParser from 'cookie-parser';
 import { env } from './config/env.js';
@@ -54,6 +56,12 @@ app.use('/api/v1/auth', authLimiter, authRouter);
 app.use('/api/v1/agencies', agenciesRouter);
 app.use('/api/v1/review', reviewLimiter, reviewRouter);
 app.use('/api/v1', usersRouter);
+
+const publicDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public');
+app.use(express.static(publicDir));
+app.get(/^\/(?!api\/).*/, (_req, res) => {
+  res.sendFile(path.join(publicDir, 'index.html'));
+});
 
 app.use((_req, res) => res.status(404).json({ error: { message: 'Route not found.' } }));
 
