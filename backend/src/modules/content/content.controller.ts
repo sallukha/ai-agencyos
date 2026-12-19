@@ -18,7 +18,7 @@ const metaSchema = z
     audience: z.string().trim().max(1000),
     language: z.string().trim().max(60),
     length: z.string().trim().max(60),
-    brandVoice: z.string().trim().max(1000),
+    brandVoice: z.string().trim().max(2000),
   })
   .partial()
   .strict();

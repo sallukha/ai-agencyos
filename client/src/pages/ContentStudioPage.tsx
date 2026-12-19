@@ -507,7 +507,7 @@ export function ContentStudioPage() {
                 type="text"
                 value={audience}
                 onChange={(e) => setAudience(e.target.value)}
-                maxLength={300}
+                maxLength={1000}
                 className="w-full h-10 px-3 rounded-lg border border-line text-sm text-ink focus:outline-none focus:border-brand"
               />
             </div>
@@ -558,7 +558,7 @@ export function ContentStudioPage() {
                 type="text"
                 value={brandVoice}
                 onChange={(e) => setBrandVoice(e.target.value)}
-                maxLength={1000}
+                maxLength={2000}
                 className="w-full h-10 px-3 rounded-lg border border-line text-sm text-ink focus:outline-none focus:border-brand"
               />
             </div>
