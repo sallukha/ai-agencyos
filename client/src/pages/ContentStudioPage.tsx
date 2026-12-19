@@ -502,13 +502,13 @@ export function ContentStudioPage() {
               <label htmlFor="cs-audience" className="block text-xs font-semibold text-ink mb-1.5">
                 Target Audience
               </label>
-              <input
+              <textarea
                 id="cs-audience"
-                type="text"
+                rows={2}
                 value={audience}
                 onChange={(e) => setAudience(e.target.value)}
                 maxLength={1000}
-                className="w-full h-10 px-3 rounded-lg border border-line text-sm text-ink focus:outline-none focus:border-brand"
+                className="w-full p-3 rounded-lg border border-line text-sm text-ink focus:outline-none focus:border-brand resize-y"
               />
             </div>
 
