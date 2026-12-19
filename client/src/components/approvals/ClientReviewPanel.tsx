@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Loader2, MessageCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { ApprovalItem } from '../../types';
 import {
@@ -15,6 +15,7 @@ interface ClientReviewPanelProps {
   factCheck: ApprovalItem['factCheck'];
   clientId: string;
   draftId?: string;
+  clientName?: string;
 }
 
 function formatDate(iso: string | null): string {
@@ -42,7 +43,7 @@ function findWarnings(content: string, factCheck: ApprovalItem['factCheck']): st
   return warnings;
 }
 
-export function ClientReviewPanel({ approvalId, content, factCheck, clientId, draftId }: ClientReviewPanelProps) {
+export function ClientReviewPanel({ approvalId, content, factCheck, clientId, draftId, clientName }: ClientReviewPanelProps) {
   const navigate = useNavigate();
   const [review, setReview] = useState<ClientReview | null>(null);
   const [share, setShare] = useState<{ link: string; expiresAt: string } | null>(null);
@@ -172,11 +173,14 @@ export function ClientReviewPanel({ approvalId, content, factCheck, clientId, dr
               {copied ? 'Copied!' : 'Copy link'}
             </button>
             <a
-              href={`https://wa.me/?text=${encodeURIComponent(`Hi! Please review this draft and tell us if it is good to go: ${share.link}`)}`}
+              href={`https://wa.me/?text=${encodeURIComponent(
+                `Hi${clientName ? ` ${clientName} team` : ''}! Please review this draft and tell us if it is good to go: ${share.link}`
+              )}`}
               target="_blank"
               rel="noreferrer"
-              className="h-8 px-3 inline-flex items-center rounded-lg border border-line bg-surface text-xs font-medium text-ink"
+              className="h-8 px-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
             >
+              <MessageCircle className="h-3.5 w-3.5" />
               Share on WhatsApp
             </a>
           </div>
@@ -184,9 +188,9 @@ export function ClientReviewPanel({ approvalId, content, factCheck, clientId, dr
       )}
 
       {confirm && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-2.5 space-y-2">
+        <div className="rounded-lg border border-red-500/35 bg-red-500/10 p-2.5 space-y-2">
           <p className="text-xs font-semibold text-red-700 dark:text-red-300">Check before sending to the client:</p>
-          <ul className="list-disc pl-4 text-xs text-[#7F1D1D] space-y-1">
+          <ul className="list-disc pl-4 text-xs text-red-800 dark:text-red-200 space-y-1">
             {warnings.map((warning) => (
               <li key={warning}>{warning}</li>
             ))}

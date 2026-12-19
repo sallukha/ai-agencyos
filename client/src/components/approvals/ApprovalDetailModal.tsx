@@ -215,6 +215,7 @@ export function ApprovalDetailModal({
               factCheck={item.factCheck}
               clientId={item.clientId}
               draftId={item.draftId}
+              clientName={clientName}
             />
           )}
 
