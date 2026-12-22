@@ -200,7 +200,7 @@ export function TeamMembers() {
               {copied ? 'Copied!' : 'Copy link'}
             </button>
             <a
-              href={`https://wa.me/?text=${encodeURIComponent(`You are invited to join our agency on AgencyOS. Open this link and use ${shareLink.email} to sign up or sign in: ${shareLink.link}`)}`}
+              href={`https://wa.me/?text=${encodeURIComponent(`You are invited to join our agency on Postwells. Open this link and use ${shareLink.email} to sign up or sign in: ${shareLink.link}`)}`}
               target="_blank"
               rel="noreferrer"
               className="h-8 px-3 inline-flex items-center rounded-lg border border-line bg-surface text-xs font-medium text-ink"

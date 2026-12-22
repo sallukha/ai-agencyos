@@ -48,7 +48,7 @@ export async function forgotPassword(req: Request, res: Response, next: NextFunc
       const link = `${appUrl()}/reset-password?token=${token}`;
       void sendMail({
         to: user.email,
-        subject: 'Reset your AgencyOS password',
+        subject: 'Reset your Postwells password',
         text:
           `Hi ${user.name},\n\n` +
           `Use this link to set a new password. It works once and expires in 1 hour:\n${link}\n\n` +

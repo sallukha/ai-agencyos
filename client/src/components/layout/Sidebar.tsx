@@ -1,4 +1,5 @@
-﻿import { useNotifications } from '../../hooks/useNotifications';
+﻿import Logo from '../Logo';
+import { useNotifications } from '../../hooks/useNotifications';
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -52,31 +53,9 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
           onClick={onCloseMobile}
           className="flex items-center gap-2.5 whitespace-nowrap shrink-0"
         >
-          <span className="h-8 w-8 rounded-lg bg-brand flex items-center justify-center shrink-0">
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-            >
-              <path
-                d="M12 3L4 7.5V16.5L12 21L20 16.5V7.5L12 3Z"
-                stroke="white"
-                strokeWidth="2"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M12 12L20 7.5M12 12V21M12 12L4 7.5"
-                stroke="white"
-                strokeWidth="2"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </span>
+          <Logo size={32} />
           <span className="font-display font-bold text-[16px] tracking-tight text-ink">
-            AI AgencyOS
+            Postwells
           </span>
         </NavLink>
         <button

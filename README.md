@@ -1,4 +1,4 @@
-# AgencyOS
+# Postwells
 
 ## Run the full project with Docker
 

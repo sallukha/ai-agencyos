@@ -25,7 +25,7 @@ export async function sendMail(mail: { to: string; subject: string; text: string
     return;
   }
   await transporter.sendMail({
-    from: process.env.MAIL_FROM || 'AgencyOS <no-reply@localhost>',
+    from: process.env.MAIL_FROM || 'Postwells <no-reply@localhost>',
     to: mail.to,
     subject: mail.subject,
     text: mail.text,

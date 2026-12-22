@@ -89,7 +89,7 @@ export async function test(req: Request, res: Response, next: NextFunction) {
     const result = await sendToIntegration(
       agencyId,
       row,
-      { headline: 'Test message from AgencyOS', detail: 'If you can read this, your integration works.', path: '/integrations' },
+      { headline: 'Test message from Postwells', detail: 'If you can read this, your integration works.', path: '/integrations' },
       email ? [email] : undefined,
     );
     await recordResult(row.id, result);

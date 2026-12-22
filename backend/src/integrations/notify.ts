@@ -27,7 +27,7 @@ async function postSlack(webhook: string, msg: NotifyMessage, link: string): Pro
   const text = [
     `*${slackEscape(clean(msg.headline, 200))}*`,
     msg.detail ? slackEscape(clean(msg.detail, 500)) : null,
-    `<${link}|Open in AgencyOS>`,
+    `<${link}|Open in Postwells>`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -71,7 +71,7 @@ async function sendEmails(recipients: string[], msg: NotifyMessage, link: string
       await sendMail({
         to,
         subject: clean(msg.headline, 150),
-        text: `${msg.detail ? clean(msg.detail, 500) + '\n\n' : ''}Open in AgencyOS: ${link}`,
+        text: `${msg.detail ? clean(msg.detail, 500) + '\n\n' : ''}Open in Postwells: ${link}`,
       });
     }
     return { ok: true };

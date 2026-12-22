@@ -1,6 +1,7 @@
+import Logo from '../components/Logo';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Eye, EyeOff, LoaderCircle, Sparkles, CheckCircle2, AlertCircle, ArrowRight } from 'lucide-react';
+import { Eye, EyeOff, LoaderCircle, CheckCircle2, AlertCircle, ArrowRight } from 'lucide-react';
 import { authRequest } from '../utils/auth';
 import { ThemeToggle } from '../components/layout/ThemeToggle';
 
@@ -47,7 +48,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
     setBusy(true);
     try {
       await authRequest(signup ? 'signup' : 'login', signup ? { name: name.trim(), email: email.trim(), password } : { email: email.trim(), password });
-      setMessage({ text: signup ? 'Your account is ready. Welcome to AgencyOS!' : 'You’re signed in. Welcome back!', ok: true });
+      setMessage({ text: signup ? 'Your account is ready. Welcome to Postwells!' : 'You’re signed in. Welcome back!', ok: true });
       window.setTimeout(() => navigate(invitePath ?? '/'), 700);
     } catch (error) {
       setMessage({ text: error instanceof Error ? error.message : 'Unable to sign in. Please try again.', ok: false });
@@ -67,7 +68,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
         <div aria-hidden className="absolute w-80 h-80 rounded-full border border-white/10 -right-32 -top-20" />
         <div aria-hidden className="absolute w-64 h-64 rounded-full border border-white/10 -left-28 bottom-8" />
 
-        <div className="relative flex items-center gap-3 font-bold text-lg"><span className="w-10 h-10 bg-white/15 backdrop-blur rounded-xl flex items-center justify-center"><Sparkles size={20}/></span>AgencyOS</div>
+        <div className="relative flex items-center gap-3 font-bold text-lg"><Logo size={40} fixed />Postwells</div>
 
         <div className="relative max-w-sm">
           <p className="text-white/70 text-sm font-medium tracking-wide uppercase">Your agency, in sync</p>
@@ -94,10 +95,10 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
 
       {/* ---------- Right form ---------- */}
       <div className="flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-14">
-        <div className="lg:hidden flex items-center gap-2 font-bold text-ink mb-10"><span className="w-9 h-9 bg-brand/10 text-brand rounded-xl flex items-center justify-center"><Sparkles size={18}/></span>AgencyOS</div>
+        <div className="lg:hidden flex items-center gap-2 font-bold text-ink mb-10"><Logo size={36} />Postwells</div>
         <div className="max-w-[400px] w-full mx-auto">
           <p className="anim-rise text-sm font-semibold text-brand" style={delay(1)}>{signup ? 'GET STARTED' : 'WELCOME BACK'}</p>
-          <h2 className="anim-rise font-display text-3xl font-bold text-ink mt-2" style={delay(2)}>{signup ? 'Create your account' : 'Sign in to AgencyOS'}</h2>
+          <h2 className="anim-rise font-display text-3xl font-bold text-ink mt-2" style={delay(2)}>{signup ? 'Create your account' : 'Sign in to Postwells'}</h2>
           <p className="anim-rise text-sm text-muted mt-2" style={delay(3)}>{signup ? 'A better rhythm for your agency starts here.' : 'Pick up right where your team left off.'}</p>
 
           {message && <div role="status" className={`anim-rise mt-6 rounded-xl px-4 py-3 flex gap-2.5 text-sm ${message.ok ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-red-500/10 text-red-700 dark:text-red-300'}`}>{message.ok ? <CheckCircle2 size={18} className="shrink-0 mt-0.5"/> : <AlertCircle size={18} className="shrink-0 mt-0.5"/>}<span>{message.text}</span></div>}
@@ -114,7 +115,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
             </button>
           </form>
 
-          <p className="anim-rise text-center text-sm text-muted mt-7" style={delay(signup ? 8 : 7)}>{signup ? 'Already have an account?' : 'New to AgencyOS?'} <Link to={`${signup ? '/login' : '/signup'}${inviteToken ? `?invite=${encodeURIComponent(inviteToken)}` : ''}`} className="font-semibold text-brand hover:text-brand-hover transition-colors">{signup ? 'Sign in' : 'Create an account'}</Link></p>
+          <p className="anim-rise text-center text-sm text-muted mt-7" style={delay(signup ? 8 : 7)}>{signup ? 'Already have an account?' : 'New to Postwells?'} <Link to={`${signup ? '/login' : '/signup'}${inviteToken ? `?invite=${encodeURIComponent(inviteToken)}` : ''}`} className="font-semibold text-brand hover:text-brand-hover transition-colors">{signup ? 'Sign in' : 'Create an account'}</Link></p>
           <p className="text-center text-xs text-faint mt-10">By continuing, you agree to our Terms of Service and Privacy Policy.</p>
         </div>
       </div>

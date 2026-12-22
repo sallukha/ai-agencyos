@@ -1,6 +1,7 @@
+import Logo from '../components/Logo';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, LoaderCircle, Sparkles } from 'lucide-react';
+import { AlertCircle, CheckCircle2, LoaderCircle } from 'lucide-react';
 import { authRequest } from '../utils/auth';
 
 type Msg = { text: string; ok: boolean } | null;
@@ -16,10 +17,8 @@ function Shell({ eyebrow, title, subtitle, message, children }: {
     <main className="min-h-screen bg-canvas flex items-center justify-center p-4 sm:p-8">
       <section className="w-full max-w-[460px] bg-surface rounded-3xl border border-line shadow-[0_24px_80px_-36px_rgba(17,24,39,.24)] px-6 py-10 sm:px-10">
         <div className="flex items-center gap-2 font-bold text-ink mb-8">
-          <span className="w-9 h-9 bg-brand/10 text-brand rounded-xl flex items-center justify-center">
-            <Sparkles size={18} />
-          </span>
-          AgencyOS
+          <Logo size={36} />
+          Postwells
         </div>
         <p className="text-sm font-semibold text-brand">{eyebrow}</p>
         <h1 className="font-display text-3xl font-bold text-ink mt-2">{title}</h1>

@@ -29,9 +29,9 @@ export async function emailInvite(
     const link = inviteLink(token);
     await sendMail({
       to: email,
-      subject: `You are invited to join ${ctx?.agencyName ?? 'an agency'} on AgencyOS`,
+      subject: `You are invited to join ${ctx?.agencyName ?? 'an agency'} on Postwells`,
       text:
-        `${ctx?.inviterName ?? 'Someone'} invited you to join ${ctx?.agencyName ?? 'their agency'} on AgencyOS as ${role}.\n\n` +
+        `${ctx?.inviterName ?? 'Someone'} invited you to join ${ctx?.agencyName ?? 'their agency'} on Postwells as ${role}.\n\n` +
         `Open this link to accept. It works once and expires in 7 days:\n${link}\n\n` +
         `Use this email address (${email}) when you create your account or sign in.\n` +
         `If you were not expecting this, you can ignore this email.`,

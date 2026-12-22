@@ -34,7 +34,7 @@ export function AppLayout() {
       <Modal
         open={helpOpen}
         onClose={() => setHelpOpen(false)}
-        title="AI AgencyOS Workspace Guide"
+        title="Postwells Workspace Guide"
         description="Your AI-powered workspace for smarter marketing operations."
         size="md"
       >
